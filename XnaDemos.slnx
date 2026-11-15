@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/XnaDemos/XnaDemos.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/XnaDemos.Tests/XnaDemos.Tests.csproj" />
+  </Folder>
+</Solution>
