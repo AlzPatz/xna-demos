@@ -1,0 +1,9 @@
+# GoodOleGolf (2011)
+
+A side-on 2D golf game for Windows Phone 7 ("Pixel Peasant Concept Demo 2011"). It runs from a splash screen to a menu with a PLAY button, then through four holes, then an end screen with the total shots. Each hole is a 1600x480 image that is both the art and the collision mask: black is ground, blue (0,0,255) is water, yellow (255,255,0) is sand, bright green (0,255,0) is the hole, dark navy (0,0,64) is open air and white is a non-colliding object (the flag). You pan the hole by dragging. A two-finger tap tees off. To swing you press and hold: a power bar swings up and down while you hold. You drag to set the direction, and the golfer's arm sprite plays a pull-back, down-swing and follow-through before the ball launches. The ball has gravity, a random horizontal wind for each hole, and collides against the mask by sampling 360 points on its rim; tangential friction and bounce damping slow it down. Water means you re-tee (with a 3-finger tap); the hole means "Hole Complete in N shots". The putting control (`PuttingSwing_SwipeBy`) is an empty stub and `isongreen` is never set, so every shot uses the normal swing.
+
+- XNA 4.0, Windows Phone profile, 800x480 landscape, `IsFixedTimeStep = false` (variable step).
+- Source: `~/Documents/old_code/old_code/Coding/OldCode/GoodOleGolf` (the only copy; files dated 24–26 April 2011).
+- Rendering: the level is drawn with SpriteBatch into a RenderTarget2D the size of the level, then drawn to the screen as a textured quad through a BasicEffect with an orthographic projection centred on the ball (this works as a 2D camera). Input is through its own `inputEngine` (TouchPanel touch points, plus GamePad Back to exit).
+- Left out: `GoodOleGolf.suo`, `.vs/`, `*.csproj.user`, `*.cachefile`, `UpgradeLog.htm`, bin/obj. No third-party libraries. No .xnb (all art exists as PNG).
+- Cleaning: nothing needed (the grep hits were false positives such as `hitwaterhazard`).

@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<playlist>
+  <levelmusic>
+    <testsong>
+      <songinfo>
+        <bpm value="20"/>
+        <resolution value="8"/>
+        <beatsperbar value="4"/>
+      </songinfo>
+      <samples>
+        <track name="TestLoop1" sound="testloop1.wav"/>
+        <track name="TestLoop2" sound="testloop2.wav"/>
+        <track name="TestLoop3" sound="testloop3.wav"/>
+      </samples>
+    </testsong>
+    <testsong2>
+      <songinfo>
+        <bpm value="120"/>
+        <resolution value="8"/>
+        <beatsperbar value="4"/>
+      </songinfo>
+      <samples>
+        <track name="TestLoop1" sound="testloop1.wav"/>
+        <track name="TestLoop2" sound="testloop2.wav"/>
+        <track name="TestLoop3" sound="testloop3.wav"/>
+      </samples>
+    </testsong2>
+    <menu>
+      <songinfo>
+        <bpm value="174"/>
+        <resolution value="32"/>
+        <beatsperbar value="4"/>
+      </songinfo>
+      <samples>
+        <track name="Click1" sound="click1.wav"/>
+        <track name="Click2" sound="click2.wav"/>
+        <track name="MenuMusic1" sound="menumusic1.wav"/>
+        <track name="MenuMusic1" sound="menumusic2.wav"/>
+        <track name="MenuMusic1" sound="menumusic3.wav"/>
+      </samples>
+    </menu>
+  </levelmusic>
+  
+  <sfx>
+    
+  </sfx>
+</playlist>

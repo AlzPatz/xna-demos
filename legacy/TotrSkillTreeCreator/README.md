@@ -1,0 +1,9 @@
+# TOTR Skill Tree Creator (2012)
+
+A WinForms editor for skill trees, made for a game called "TOTR" (the name isn't expanded anywhere in the source). It hosts XNA 4.0 inside the form (the standard WinForms-sample `GraphicsDeviceControl`/`GraphicsDeviceService`/`ServiceContainer`) to draw three grids, one per tree page, with clickable skill buttons (`skill_button.png`, `aFont` Segoe UI Mono 11). A tree (`SkillTreeData`) has a title, three page names, and per page a list of rows of four skills. Each skill has an image name, a name, a caption, a "border count", a max value and a current value, and a prerequisite coded as three digits (button, row, page). The editor can make a new tree, edit the selected skill through text boxes and a combo box, null a skill, save and load the tree as XML (`XmlSerializer`), and import skill names, types, cast times and descriptions from a plain-text export (`TextFileEntry`). You then place the imported entries onto grid slots one by one (Start/End Import).
+
+- XNA 4.0 (HiDef/Reach WinForms host), .NET 4.0, files dated 29 February 2012.
+- Source: `~/Documents/old_code/old_code/Coding/OldCode/Programs/TOTR_SkillTreeCreator` (the only copy).
+- `SampleData/TestTree.xml` was copied from the old `TOTR_SkillTreeCreator/bin/Debug/` because it is the only tree data that exists. It holds placeholder values only ("NameOne", "Caption0", "Image0"…), written by the editor's Test button.
+- Left out: `*.suo`, `*.csproj.user`, `*.cachefile`, bin/obj (built `TOTR_SkillTreeCreator.exe`, `ContentLibrary.dll`, pdbs, compiled Content .xnb). No third-party libraries. `ContentLibrary` is an empty class library project (AssemblyInfo only).
+- Cleaning: `TOTR_SkillTreeCreator/FormMain.cs:1084` had a swear in the caption of an error box ("You f***ed it"), now `"You ****ed it"`.

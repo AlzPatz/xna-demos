@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--> PhonoJack/APE2D PHONOJACK CONFIG FILE-->
+<!--
+Phonojack Platformer Variables
+-->
+<Properties>
+  <System>
+    <Drawing>
+      <draworder givendraworder="4"/>
+    </Drawing>
+  </System>
+  <Movement>
+    <speed xaccelerationhigh ="0.0010" xaccelerationlow ="0.00022" xaccelerationair ="0.0005" xdeceleration="0.0018" xdecelerationair="0.0005" maxxspeed="1.0"/>
+    <run runbreakoutspeed="0.6" />
+    <jump instantyspeed="1.2" yacceleration="0.002" walljumpinstantxspeed="0.4" maxjumpaccelerationtime="250"/>
+  </Movement>
+  <WorldInteraction>
+    <Movement>
+      <WallSlide>
+        <collision maxdistancetoredwall="4"/>
+      </WallSlide>
+      <Jumping>
+        <confirmingjump framestoconfirmjump="10" framestoconfirmjumpanimation="20"/>
+      </Jumping>
+    </Movement>
+    <Collision>
+      <worldcollisionbox width="105" height="135"/>
+      <collisionbase lengthoffeetbasescale="0.4"/>
+    </Collision>
+  </WorldInteraction>
+  <UpdateAndAnimation>
+    <Standing filename="PhonoStand_105x135" msbetweenframes="400" numberofframes="3" framewidth="105" frameheight="135"/>
+    <Walking filename="PhonoWalk_105x135" msbetweenframes="50" numberofframes="10" framewidth="105" frameheight="135" reversable="false"/>
+    <Running filename="PhonoRun_105x135" msbetweenframes="50" numberofframes="10" framewidth="105" frameheight="135" reversable="false"/>
+    <Jumping filename="PhonoJump_105x135" msbetweenframes="80" msbetweenarcframes="80" numberofframes="3" numberofarcframes="3" framewidth="105" frameheight="135"/>
+    <WallSliding filename="PhonoSlide_105x135" numberofframes="3" msbetweenframes="50" framewidth="105" frameheight="135" />
+    <Skidding filename="PhonoSkid_105x135" numberofframes="3" msbetweenframes="50" framewidth="105" frameheight="135" />
+  </UpdateAndAnimation>
+</Properties>

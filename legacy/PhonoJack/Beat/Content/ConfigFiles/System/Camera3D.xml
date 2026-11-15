@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--> PhonoJack/APE2D PHONOJACK CONFIG FILE-->
+<!--
+Camera Settings
+-->
+<Properties>
+  <start position="0.0,0.0,0.0" focus="0.0,0.0,-100.0"/>
+  <game position="0.563,0.7,-2.85" focus="11.0,0.7,-100.0"/>
+</Properties>

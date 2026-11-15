@@ -1,0 +1,26 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010 Express for Windows Phone
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrappleGranny", "GrappleGranny\GrappleGranny\GrappleGranny.csproj", "{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}"
+EndProject
+Project("{96E2B04D-8817-42C6-938A-82C39BA4D311}") = "GrappleGrannyContent", "GrappleGranny\GrappleGrannyContent\GrappleGrannyContent.contentproj", "{2981EA0E-F4FA-4A42-894F-B4E28EBB0863}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Windows Phone = Debug|Windows Phone
+		Release|Windows Phone = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}.Debug|Windows Phone.Build.0 = Debug|Windows Phone
+		{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}.Debug|Windows Phone.Deploy.0 = Debug|Windows Phone
+		{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+		{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}.Release|Windows Phone.Build.0 = Release|Windows Phone
+		{6447CC0D-6FEB-46FD-A397-0072B18ADC7A}.Release|Windows Phone.Deploy.0 = Release|Windows Phone
+		{2981EA0E-F4FA-4A42-894F-B4E28EBB0863}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{2981EA0E-F4FA-4A42-894F-B4E28EBB0863}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--> PhonoJack/APE2D GAME DIRECTOR CONFIG-->
+<!--
+Loads core system variables
+Some are used for Engine initialisation
+-->
+<System>
+  <Version>
+    <versioncode value="0.08"/> <!--Version-->
+  </Version>
+  <Pathnames>
+    <contentpath value="\\Content"/> <!--Content Directory Path-->
+  </Pathnames>
+  <Display>
+    <renderin3D value="true"/> <!--If we Render Canvases-->
+    <fullscreen value="false"/> <!--If we Render Full Screen-->
+    <resolutionx value="1280"/> <!--Screen Resolution-->
+    <resolutiony value="720"/>
+  </Display>
+  <FPS>
+    <fpssampletime value="1"/> <!--milliseconds between FPS updates (also length of average taking)-->
+  </FPS>
+ </System>

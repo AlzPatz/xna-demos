@@ -1,0 +1,26 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010 Express for Windows Phone
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DansCardGames", "DansCardGames\DansCardGames\DansCardGames.csproj", "{C6B891B2-7C35-484C-8A12-3A1B16415ECC}"
+EndProject
+Project("{96E2B04D-8817-42C6-938A-82C39BA4D311}") = "DansCardGamesContent", "DansCardGames\DansCardGamesContent\DansCardGamesContent.contentproj", "{F189B373-15C9-4551-92D8-7FC5258DFD7C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Windows Phone = Debug|Windows Phone
+		Release|Windows Phone = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C6B891B2-7C35-484C-8A12-3A1B16415ECC}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{C6B891B2-7C35-484C-8A12-3A1B16415ECC}.Debug|Windows Phone.Build.0 = Debug|Windows Phone
+		{C6B891B2-7C35-484C-8A12-3A1B16415ECC}.Debug|Windows Phone.Deploy.0 = Debug|Windows Phone
+		{C6B891B2-7C35-484C-8A12-3A1B16415ECC}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+		{C6B891B2-7C35-484C-8A12-3A1B16415ECC}.Release|Windows Phone.Build.0 = Release|Windows Phone
+		{C6B891B2-7C35-484C-8A12-3A1B16415ECC}.Release|Windows Phone.Deploy.0 = Release|Windows Phone
+		{F189B373-15C9-4551-92D8-7FC5258DFD7C}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{F189B373-15C9-4551-92D8-7FC5258DFD7C}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

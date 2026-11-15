@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--> PhonoJack/APE2D PHONOJACK CONFIG FILE-->
+<!--
+Flamer Enemy Platformer Variables
+-->
+<Properties>
+  <System>
+    <Drawing>
+      <draworder givendraworder="3"/>
+    </Drawing>
+  </System>
+  <Movement>
+    <speed targetxspeed ="0.15" xacceleration ="0.0003" xdeceleration="0.0007"/>
+    <ai changedirectiontime="100" moveaftershootingtimer="50" shootingtimer="50"/>
+  </Movement>
+  <Shooting>
+    <ai framesbeforeshooting="40"/>
+  </Shooting>
+  <Projectile>
+    <projectile type="0"/>
+  </Projectile>
+  <UpdateAndAnimation>
+    <walking filename="FlamerWalk_75x115" msbetweenframes="200" numberofframes="10" framewidth="75" frameheight="115" reversable="false"/>
+    <shooting filename="Flamershoot_75x115" msbetweenframes="400" numberofframes="3" framewidth="75" frameheight="115" reversable="true"/>
+    <hurting filename="FlamerHurt_75x115" msbetweenframes="600" numberofframes="2" framewidth="75" frameheight="115" reversable="false"/>
+    <updateanddraw distanceoffscreendrawbuffer="150" distanceoffscreenupdatebuffer="500"/>
+  </UpdateAndAnimation>
+  <WorldInteraction>
+    <Collision>
+      <worldcollisionbox width="75" height="115"/>
+      <collisionbase lengthoffeetbasescale="0.2"/>
+    </Collision>
+  </WorldInteraction>
+</Properties>

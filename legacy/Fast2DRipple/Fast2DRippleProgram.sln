@@ -1,0 +1,26 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010 Express for Windows Phone
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fast2DRippleProgram", "Fast2DRippleProgram\Fast2DRippleProgram\Fast2DRippleProgram.csproj", "{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}"
+EndProject
+Project("{96E2B04D-8817-42C6-938A-82C39BA4D311}") = "Fast2DRippleProgramContent", "Fast2DRippleProgram\Fast2DRippleProgramContent\Fast2DRippleProgramContent.contentproj", "{E8F5814A-3135-437F-9441-5D8D080480B0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Windows Phone = Debug|Windows Phone
+		Release|Windows Phone = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}.Debug|Windows Phone.Build.0 = Debug|Windows Phone
+		{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}.Debug|Windows Phone.Deploy.0 = Debug|Windows Phone
+		{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+		{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}.Release|Windows Phone.Build.0 = Release|Windows Phone
+		{7BB175EB-F4DC-4AC2-BBB1-381C73A6D626}.Release|Windows Phone.Deploy.0 = Release|Windows Phone
+		{E8F5814A-3135-437F-9441-5D8D080480B0}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{E8F5814A-3135-437F-9441-5D8D080480B0}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

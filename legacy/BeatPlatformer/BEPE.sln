@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 10.00
+# Visual C# Express 2008
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BEPE", "Beat Experimental Platformer Engine\BEPE.csproj", "{20D4C53A-BE7E-4666-A749-EFD1D348CC17}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{20D4C53A-BE7E-4666-A749-EFD1D348CC17}.Debug|x86.ActiveCfg = Debug|x86
+		{20D4C53A-BE7E-4666-A749-EFD1D348CC17}.Debug|x86.Build.0 = Debug|x86
+		{20D4C53A-BE7E-4666-A749-EFD1D348CC17}.Release|x86.ActiveCfg = Release|x86
+		{20D4C53A-BE7E-4666-A749-EFD1D348CC17}.Release|x86.Build.0 = Release|x86
+		{960C1558-C413-4F04-8108-995EC2700072}.Debug|x86.ActiveCfg = Debug|x86
+		{960C1558-C413-4F04-8108-995EC2700072}.Release|x86.ActiveCfg = Release|x86
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

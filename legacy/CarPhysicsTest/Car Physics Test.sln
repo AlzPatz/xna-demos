@@ -1,0 +1,26 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual Studio 2010 Express for Windows Phone
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Car Physics Test", "Car Physics Test\Car Physics Test\Car Physics Test.csproj", "{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}"
+EndProject
+Project("{96E2B04D-8817-42C6-938A-82C39BA4D311}") = "Car Physics TestContent", "Car Physics Test\Car Physics TestContent\Car Physics TestContent.contentproj", "{F78B9110-1C8F-4F37-A36A-FCBB68B95764}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Windows Phone = Debug|Windows Phone
+		Release|Windows Phone = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}.Debug|Windows Phone.Build.0 = Debug|Windows Phone
+		{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}.Debug|Windows Phone.Deploy.0 = Debug|Windows Phone
+		{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+		{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}.Release|Windows Phone.Build.0 = Release|Windows Phone
+		{CA6D42A5-E5BD-443B-BB41-FEDE896F05EE}.Release|Windows Phone.Deploy.0 = Release|Windows Phone
+		{F78B9110-1C8F-4F37-A36A-FCBB68B95764}.Debug|Windows Phone.ActiveCfg = Debug|Windows Phone
+		{F78B9110-1C8F-4F37-A36A-FCBB68B95764}.Release|Windows Phone.ActiveCfg = Release|Windows Phone
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

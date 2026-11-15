@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--> PhonoJack/APE2D LEVEL CONFIG FILE-->
+<!--
+Contains start positions for all world objects
+-->
+<Objects>
+  <Enemies>
+    <Flamers>
+      <flamer worldx="400" worldy="400"/>
+      <flamer worldx="500" worldy="400"/>
+    </Flamers>
+  </Enemies>
+</Objects>

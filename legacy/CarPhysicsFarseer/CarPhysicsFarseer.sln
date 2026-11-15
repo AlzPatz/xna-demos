@@ -1,0 +1,30 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 11.00
+# Visual C# Express 2010
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CarPhysicsFarseer", "CarPhysicsFarseer\CarPhysicsFarseer\CarPhysicsFarseer.csproj", "{6DAB619A-D88F-477F-B6B7-EB925E9D56FA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CarPhysicsFarseerContent", "CarPhysicsFarseer\CarPhysicsFarseerContent\CarPhysicsFarseerContent.contentproj", "{FB5CD4DF-B460-4856-A36E-A0452829DF03}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Farseer Physics XNA", "Farseer Physics Engine 3.3 XNA\Farseer Physics XNA.csproj", "{0A850700-1ABB-4288-A391-6726B90EBEB9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x86 = Debug|x86
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6DAB619A-D88F-477F-B6B7-EB925E9D56FA}.Debug|x86.ActiveCfg = Debug|x86
+		{6DAB619A-D88F-477F-B6B7-EB925E9D56FA}.Debug|x86.Build.0 = Debug|x86
+		{6DAB619A-D88F-477F-B6B7-EB925E9D56FA}.Release|x86.ActiveCfg = Release|x86
+		{6DAB619A-D88F-477F-B6B7-EB925E9D56FA}.Release|x86.Build.0 = Release|x86
+		{FB5CD4DF-B460-4856-A36E-A0452829DF03}.Debug|x86.ActiveCfg = Debug|x86
+		{FB5CD4DF-B460-4856-A36E-A0452829DF03}.Release|x86.ActiveCfg = Release|x86
+		{0A850700-1ABB-4288-A391-6726B90EBEB9}.Debug|x86.ActiveCfg = Debug|x86
+		{0A850700-1ABB-4288-A391-6726B90EBEB9}.Debug|x86.Build.0 = Debug|x86
+		{0A850700-1ABB-4288-A391-6726B90EBEB9}.Release|x86.ActiveCfg = Release|x86
+		{0A850700-1ABB-4288-A391-6726B90EBEB9}.Release|x86.Build.0 = Release|x86
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

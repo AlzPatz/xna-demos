@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>GameTest</AssemblyName>
+    <RootNamespace>GravityWell</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Yak2D" Version="1.3.0" />
+    <PackageReference Include="JAJ.Packages.MiniAudioEx" Version="3.3.0" />
+    <!-- Only for display/window queries if a later ticket needs them; unused in P1. -->
+    <PackageReference Include="Silk.NET.SDL" Version="2.23.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\assets\**" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Linux release files, flat in the publish root (packaging/publish.sh). -->
+    <None Include="..\..\packaging\black-holes-and-ass-steriods" Link="black-holes-and-ass-steriods" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\packaging\black-holes-and-ass-steriods.desktop.in" Link="black-holes-and-ass-steriods.desktop.in" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\packaging\install-desktop.sh" Link="install-desktop.sh" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\assets\textures\GameThumbnail.png" Link="black-holes-and-ass-steriods.png" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- GLSL 450 text compiled at runtime by Yak2D (useSpirvCompile: true); no .spv. -->
+    <EmbeddedResource Include="Shaders\**" LogicalName="GameTest.Shaders.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BlackHolesAndAssSteriods.Tests" />
+  </ItemGroup>
+
+</Project>
