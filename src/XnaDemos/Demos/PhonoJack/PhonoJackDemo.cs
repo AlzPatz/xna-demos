@@ -32,12 +32,19 @@ public enum PhonoJackScreen
 /// cross-hair: while it is on, arrows or WASD move it 5 px per step in world space and the camera
 /// follows it (the original's screen-space cross-hair moved by the DPad, 5 px with RB held,
 /// screenPlatformer.cs:333-346). Pad Back quits (screenSplash.cs:41, screenPlatformer.cs:366).
-/// Escape is the shell's (it stops the music).
+/// Escape is the shell's (it stops the music). On either screen, keys 1-7 switch on a post-process
+/// effect (Textured, Negative, GrayScale, Blurred, MovingWavy, SpotLight, Test distortion; the
+/// SpotLight follows the mouse) and 0 turns it off; the original's own bindings are not in legacy/
+/// (see <see cref="PhonoJackShaders"/>).
+///
+/// Part 4 (Ape2D presentation): the effects are GLSL ports of shaderEffect.fx run by the host
+/// through <see cref="IPostProcess"/>, and the level opens with the 3D-canvas camera swing faked in
+/// 2D (<see cref="PhonoJackSwing"/>, composed into every level Begin transform).
 /// </summary>
 [Demo("phonojack", "PhonoJack", DemoSections.Demos, 20, 2010,
       "Project Beat platformer engine: a tiled level with pixel-mask collision, five parallax skyline layers and drifting blimps.",
       1280, 720, 60)]
-public sealed class PhonoJackDemo : IDemo
+public sealed class PhonoJackDemo : IDemo, IPostProcess
 {
     /// <summary>Engine resolution (MANIFEST: 1280x720 screens; TiledLevelLayer.cs:112-113).</summary>
     public const int ScreenWidth = 1280;
@@ -132,6 +139,26 @@ public sealed class PhonoJackDemo : IDemo
 
     public bool WantsExit { get; private set; }
 
+    private readonly float[] _params = new float[PostProcess.MaxParams];
+    private float _elapsedMs;
+    private int _swingSteps;
+
+    /// <summary>The selected post-process shader (a <see cref="PhonoJackShaders"/> name), or null for none.</summary>
+    public string? ShaderName { get; private set; }
+
+    /// <summary>
+    /// Shader inputs, refreshed every step: [ms since Load (the .fx's timer), mouse x / 1280,
+    /// mouse y / 720 (the .fx's mousex / mousey, top-down), 0].
+    /// </summary>
+    public float[] Params => _params;
+
+    /// <summary>The level-start swing for the level steps run so far; identity on the title and once it has settled.</summary>
+    public Matrix3x2 SwingTransform =>
+        Screen == PhonoJackScreen.Level ? PhonoJackSwing.AtStep(_swingSteps) : Matrix3x2.Identity;
+
+    /// <summary>Skips the level-start swing (tests that assert unswung screen positions).</summary>
+    internal void FinishSwing() => _swingSteps = PhonoJackSwing.Steps;
+
     public void Load(DemoContext ctx)
     {
         Level = PhonoJackLevel.LoadOriginal();
@@ -162,6 +189,10 @@ public sealed class PhonoJackDemo : IDemo
         _layerBottom = new int[Level.Layers.Count];
         WantsExit = false;
         DebugCursor = false;
+        ShaderName = null;
+        _elapsedMs = 0f;
+        _swingSteps = 0;
+        Array.Clear(_params);
 
         Player = new PhonoJackPlayer(Mask.Raw, Level.WorldWidth, Level.WorldHeight, Level.PlayerStartX, Level.PlayerStartY);
         SetCursor(Level.PlayerStartX, Level.PlayerStartY);
@@ -176,6 +207,8 @@ public sealed class PhonoJackDemo : IDemo
 
     public void Update(float dt, InputFrame input)
     {
+        UpdatePostProcess(dt, input);
+
         if (Screen == PhonoJackScreen.Title)
         {
             UpdateTitle(input);
@@ -226,11 +259,29 @@ public sealed class PhonoJackDemo : IDemo
 
         // GameDirector.cs:158-166: the music starts once, when the level update count passes 100.
         _levelUpdates++;
+        if (_swingSteps < PhonoJackSwing.Steps) _swingSteps++;
         if (!_musicStarted && _levelUpdates > MusicWaitUpdates)
         {
             _musicStarted = true;
             _sound.Play(MusicName);
         }
+    }
+
+    /// <summary>
+    /// Keys 1-7 pick a post-process effect and 0 clears it (on both screens); then the shader
+    /// inputs: the .fx's timer (ms) and mouse position in uv.
+    /// </summary>
+    private void UpdatePostProcess(float dt, InputFrame input)
+    {
+        foreach (var (key, name) in PhonoJackShaders.ByKey)
+            if (input.WasPressed(key)) ShaderName = name;
+        if (input.WasPressed(PhonoJackShaders.OffKey)) ShaderName = null;
+
+        _elapsedMs += dt * 1000f;
+        _params[0] = _elapsedMs;
+        _params[1] = input.MousePosition.X / ScreenWidth;
+        _params[2] = input.MousePosition.Y / ScreenHeight;
+        _params[3] = 0f;
     }
 
     /// <summary>
@@ -296,29 +347,32 @@ public sealed class PhonoJackDemo : IDemo
             return;
         }
 
+        // Every level batch goes through the level-start swing (identity once it has settled).
+        var swing = SwingTransform;
+
         // Draw orders: parallax 0, blimps 1, level 2 (screenPlatformer.cs:318, :377, :306).
-        d.Begin(Matrix3x2.Identity);
+        d.Begin(swing);
         DrawParallax(d, white);
         DrawBlimps(d, white);
         d.End();
 
-        DrawLevel(d, white);
+        DrawLevel(d, white, swing);
 
         // Flamers and fireballs, draw order 3 (Flamer.xml:9, screenPlatformer.cs:393).
-        d.Begin(Matrix3x2.Identity);
+        d.Begin(swing);
         DrawFlamers(d, white);
         DrawProjectiles(d, white);
         d.End();
 
         // The player, draw order 4 (PhonoJack.xml:9), after the level.
-        d.Begin(Matrix3x2.Identity);
+        d.Begin(swing);
         DrawPlayer(d, white);
         d.End();
 
         // The cross-hair, centred on its point, only while F1 has it on.
         if (DebugCursor)
         {
-            d.Begin(Matrix3x2.Identity);
+            d.Begin(swing);
             d.Sprite(_cursor, new Vector2(CursorX - CameraLeft, CursorY - CameraTop), null, white, 0f,
                 new Vector2(_cursor.Width / 2f, _cursor.Height / 2f), 1f, SpriteFlip.None, 0f);
             d.End();
@@ -427,8 +481,9 @@ public sealed class PhonoJackDemo : IDemo
     /// <summary>
     /// TiledLevelLayer.cs:253-651: every tile cell that overlaps the view, in world pixels under the
     /// camera transform, skipping empty cells (:286) and flipping per cell (:284, :665-674).
+    /// The camera translation applies first, then <paramref name="swing"/>.
     /// </summary>
-    private void DrawLevel(IDraw2D d, Colour white)
+    private void DrawLevel(IDraw2D d, Colour white, Matrix3x2 swing)
     {
         int tw = Level.TileWidth, th = Level.TileHeight;
         int firstColumn = Math.Max(0, CameraLeft / tw);
@@ -436,7 +491,7 @@ public sealed class PhonoJackDemo : IDemo
         int firstRow = Math.Max(0, CameraTop / th);
         int lastRow = Math.Min(Level.TilesHigh - 1, (CameraTop + ScreenHeight - 1) / th);
 
-        d.Begin(Matrix3x2.CreateTranslation(-CameraLeft, -CameraTop));
+        d.Begin(Matrix3x2.CreateTranslation(-CameraLeft, -CameraTop) * swing);
         for (int row = firstRow; row <= lastRow; row++)
         {
             for (int column = firstColumn; column <= lastColumn; column++)

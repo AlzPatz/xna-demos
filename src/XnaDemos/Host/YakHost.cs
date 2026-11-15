@@ -6,7 +6,8 @@ namespace XnaDemos.Host;
 
 /// <summary>
 /// The Yak2D application: a 1280x720 resizable window, one render target per distinct virtual
-/// size (letterboxed into the window), and submission of the shell's recorded draw commands.
+/// size (letterboxed into the window), and submission of the shell's recorded draw commands, plus an
+/// optional post-process shader for demos that implement Fw.IPostProcess (none: unchanged output).
 /// Everything else is plain C# in Framework/.
 /// </summary>
 internal sealed class YakHost : IApplication
@@ -37,6 +38,8 @@ internal sealed class YakHost : IApplication
         public required IRenderTarget Target;
         public required ICamera2D Camera;
         public ISurfaceCopyStage? CaptureStage;
+        /// <summary>Post-process output, same size as Target; made only once a demo asks for an effect (G2: input != target).</summary>
+        public IRenderTarget? PostTarget;
     }
 
     private readonly Fw.LauncherShell _shell;
@@ -60,6 +63,14 @@ internal sealed class YakHost : IApplication
     private readonly Dictionary<Fw.IDynamicTexture, (int Version, bool Point, ITexture Texture)> _dynamicTextures = new();
     private readonly HashSet<string> _failedTextures = new(StringComparer.Ordinal);
     private readonly List<ITexture?> _resolved = new();
+
+    // Optional post-process (Fw.IPostProcess): one custom shader stage per embedded shader name,
+    // built on first use; names that failed are reported once and then skipped.
+    private readonly Dictionary<string, ICustomShaderStage> _postStages = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _failedPostStages = new(StringComparer.Ordinal);
+    private ICustomShaderStage? _framePost;
+    private System.Reflection.MethodInfo? _setUniformVec4;
+    private bool _setUniformLookedUp;
 
     private int _captureSteps;
     private int _captureWaitUpdates;
@@ -117,6 +128,9 @@ internal sealed class YakHost : IApplication
         _dynamicTextures.Clear();
         _viewport = null;
         _viewportFor = (-1, -1, -1, -1);
+        _postStages.Clear();
+        _failedPostStages.Clear();
+        _framePost = null;
 
         // BlendState.Alpha: non-premultiplied SrcAlpha / InvSrcAlpha, as XNA's AlphaBlend.
         _drawStage = yak.Stages.CreateDrawStage(true, BlendState.Alpha);
@@ -164,6 +178,8 @@ internal sealed class YakHost : IApplication
         {
             _resolved.Add(cmd is Fw.TrianglesCommand { Texture: { } t } ? Resolve(yak, t, point) : null);
         }
+
+        PreparePostProcess(yak);
     }
 
     public void Drawing(IDrawing drawing, IFps fps, IInput input, ICoordinateTransforms transforms,
@@ -224,10 +240,19 @@ internal sealed class YakHost : IApplication
         queue.ClearColour(res.Target, Colour.Black);
         if (_drawStage != null) queue.Draw(_drawStage, res.Camera, res.Target);
 
+        // Optional post-process: the demo's shader from Target into PostTarget (a separate surface,
+        // G2; one texture uniform, so slots 1-3 are null). No hook: nothing queued, Target shown as before.
+        var final = res.Target;
+        if (_framePost != null && res.PostTarget != null)
+        {
+            queue.CustomShader(_framePost, res.Target, null, null, null, res.PostTarget);
+            final = res.PostTarget;
+        }
+
         // --capture: read the finished virtual surface back; OnSurfaceData gets it later.
         if (res.CaptureStage != null && _capturePendingStep >= 0 && _options.CaptureDir != null)
         {
-            queue.CopySurfaceData(res.CaptureStage, res.Target);
+            queue.CopySurfaceData(res.CaptureStage, final);
             lock (_captureLock) _captureOutstanding.Enqueue((_capturePendingStep, _options.CaptureDir));
             _capturePendingStep = -1;
         }
@@ -235,7 +260,7 @@ internal sealed class YakHost : IApplication
         // Black bars, then the virtual surface scaled into the centred viewport.
         queue.ClearColour(windowRenderTarget, Colour.Black);
         if (_viewport != null) queue.SetViewport(_viewport);
-        queue.Copy(res.Target, windowRenderTarget);
+        queue.Copy(final, windowRenderTarget);
         queue.RemoveViewport();
     }
 
@@ -299,6 +324,100 @@ internal sealed class YakHost : IApplication
         _viewport = r.Width > 0 && r.Height > 0
             ? yak.Stages.CreateViewport((uint)r.X, (uint)r.Y, (uint)r.Width, (uint)r.Height)
             : null;
+    }
+
+    /// <summary>
+    /// Picks this frame's post-process stage, if the running demo asks for one
+    /// (<see cref="Fw.PostProcess.Active"/>): builds the custom shader stage for the embedded shader
+    /// on first use (G4: XnaDemos.Shaders.&lt;name&gt;.glsl), makes the same-size post target, and
+    /// uploads the demo's params as one vec4 "Params" uniform. No hook: nothing happens and the
+    /// frame renders exactly as before. Any failure is logged once per shader name and the frame
+    /// renders unprocessed.
+    /// </summary>
+    private void PreparePostProcess(IServices yak)
+    {
+        _framePost = null;
+        var hook = Fw.PostProcess.Active(_shell.CurrentDemo);
+        if (hook == null || _current == null) return;
+
+        string name = hook.ShaderName!;
+        if (_failedPostStages.Contains(name)) return;
+
+        var p = hook.Params ?? Array.Empty<float>();
+        try
+        {
+            if (!_postStages.TryGetValue(name, out var stage))
+            {
+                stage = CreatePostStage(yak, name, p.Length > 0);
+                _postStages[name] = stage;
+            }
+
+            if (p.Length > 0)
+            {
+                // At most 4 floats (Fw.PostProcess.MaxParams), zero-padded.
+                var values = new Vector4(p[0], p.Length > 1 ? p[1] : 0f,
+                    p.Length > 2 ? p[2] : 0f, p.Length > 3 ? p[3] : 0f);
+                SetParamsUniform(yak, stage, values);
+            }
+
+            var (vw, vh) = _currentSize;
+            _current.PostTarget ??= yak.Surfaces.CreateRenderTarget((uint)vw, (uint)vh);
+            _framePost = stage;
+        }
+        catch (Exception ex)
+        {
+            // Reported once, then the effect is skipped and the demo shows unprocessed.
+            var inner = ex is System.Reflection.TargetInvocationException { InnerException: { } ie } ? ie : ex;
+            Console.Error.WriteLine($"Post-process shader '{name}' disabled: {inner.Message}");
+            _failedPostStages.Add(name);
+            _postStages.Remove(name);
+            _framePost = null;
+        }
+    }
+
+    /// <summary>
+    /// One texture uniform as in BH (Texture_Texture at binding 0, Sampler_Texture at binding 1, G5),
+    /// plus a 16-byte data uniform "Params" (GLSL set 1, binding 0) when the demo has params.
+    /// The data member of ShaderUniformType is resolved by name (not confirmed for 1.3.0).
+    /// </summary>
+    private static ICustomShaderStage CreatePostStage(IServices yak, string name, bool withParams)
+    {
+        var uniforms = new List<ShaderUniformDescription>
+        {
+            new ShaderUniformDescription { Name = "Texture", UniformType = ShaderUniformType.Texture, SizeInBytes = 0 },
+        };
+        if (withParams)
+        {
+            if (!Enum.TryParse<ShaderUniformType>("Data", ignoreCase: false, out var data) || !Enum.IsDefined(data))
+                throw new InvalidOperationException("ShaderUniformType has no 'Data' member for the Params uniform");
+            uniforms.Add(new ShaderUniformDescription { Name = "Params", UniformType = data, SizeInBytes = 16 });
+        }
+        return yak.Stages.CreateCustomShaderStage(name, AssetSourceEnum.Embedded, uniforms.ToArray(),
+            BlendState.Override, useSpirvCompile: true);
+    }
+
+    /// <summary>
+    /// Uploads the vec4 through the stages' generic SetCustomShaderUniformValues&lt;T&gt;(stage, name, T),
+    /// found by reflection because its exact 1.3.0 signature isn't in the project's Yak2D facts.
+    /// </summary>
+    private void SetParamsUniform(IServices yak, ICustomShaderStage stage, Vector4 values)
+    {
+        object stages = yak.Stages;
+        if (!_setUniformLookedUp)
+        {
+            _setUniformLookedUp = true;
+            var type = stages.GetType();
+            var candidates = type.GetMethods().Concat(type.GetInterfaces().SelectMany(i => i.GetMethods()));
+            var generic = candidates.FirstOrDefault(m =>
+                m.Name == "SetCustomShaderUniformValues" && m.IsGenericMethodDefinition &&
+                m.GetGenericArguments().Length == 1 && m.GetParameters() is { Length: 3 } ps &&
+                ps[0].ParameterType.IsInstanceOfType(stage) && ps[1].ParameterType == typeof(string) &&
+                ps[2].ParameterType.IsGenericParameter);
+            _setUniformVec4 = generic?.MakeGenericMethod(typeof(Vector4));
+        }
+        if (_setUniformVec4 == null)
+            throw new InvalidOperationException("no generic SetCustomShaderUniformValues(stage, name, value) found on the stages service");
+        _setUniformVec4.Invoke(stages, new object[] { stage, "Params", values });
     }
 
     /// <summary>

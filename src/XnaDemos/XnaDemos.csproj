@@ -19,7 +19,9 @@
   <ItemGroup>
     <None Include="..\..\assets\**" Link="assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- No Shaders EmbeddedResource item yet: post-process shaders come with a later ticket (G4 when added). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Shaders\**" LogicalName="XnaDemos.Shaders.%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="XnaDemos.Tests" />
   </ItemGroup>

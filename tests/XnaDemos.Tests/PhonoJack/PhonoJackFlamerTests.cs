@@ -56,6 +56,8 @@ public class PhonoJackFlamerTests
             Source.Keys.Add(Key.Enter);
             Steps(1);
             Source.Keys.Remove(Key.Enter);
+            // Positions below are asserted in unswung screen space (the swing has its own tests).
+            Demo.FinishSwing();
         }
 
         public void Steps(int n)
