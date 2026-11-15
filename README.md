@@ -14,7 +14,7 @@ The operator's small XNA 3.x/4.0 projects from 2009–12, ported to one Yak2D de
 | GrappleGranny | yes | WP7 XNA 4.0 physics puzzler, 2011 |
 | PhonoJack | yes | XNA 3.1 platformer on Ape2D, 2010 (Ape2D itself left out) |
 | BeatPlatformer | yes | Beat Experimental Platformer Engine, 2010 |
-| Shmup | yes | PhonoShmup tunnel toy, 2010 |
+| Shmup | yes | PhonoShmup tunnel toy, 2010, with MistaMerlin |
 | VerletRope, Fast2DRipple | yes, as "Toys" | small effects |
 | DemoDash | legacy only | DEMO Dash, 2010; kept in `legacy/DemoDash/`, not in the launcher |
 | About | legacy only | the launcher's About page, dropped from the launcher |

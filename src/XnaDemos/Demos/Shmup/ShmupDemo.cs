@@ -11,7 +11,7 @@ namespace XnaDemos.Demos.Shmup;
 /// the original. The debug text overlay (LevelDirector.cs:213-220) and the FPS counter are dropped.
 /// 1280x720: Game1.cs:39-40. Fixed 60 Hz because Phono and the buttons move per update.
 /// </summary>
-[Demo("shmup", "Shmup", DemoSections.Toys, 40, 2010, "PhonoShmup prototype", 1280, 720, 60)]
+[Demo("shmup", "Shmup", DemoSections.Toys, 40, 2010, "PhonoShmup prototype, with MistaMerlin", 1280, 720, 60)]
 public sealed class ShmupDemo : IDemo
 {
     internal const int ScreenWidth = 1280;  // legacy Game1.cs:39

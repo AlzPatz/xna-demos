@@ -200,4 +200,57 @@ public class LauncherShellTests
         // Display order follows the sections, whatever order the list came in.
         Assert.Equal(new[] { "m", "t", "d" }, shell.Entries.Select(e => e.Id).ToArray());
     }
+
+    private const float BlurbX = LauncherShell.RowLeft + 420f; // the blurb column
+    private const float RightEdge = LauncherShell.RowLeft + LauncherShell.RowWidth; // title rule ends at 1200
+
+    private static List<TextCommand> DrawBlurbs(IReadOnlyList<DemoInfo> infos, DrawRecorder rec)
+    {
+        var shell = new LauncherShell(infos, (i, s) => throw new InvalidOperationException(), new FakeSound());
+        shell.Draw(rec);
+        return rec.Commands.OfType<TextCommand>().Where(t => t.Position.X == BlurbX).ToList();
+    }
+
+    [Fact]
+    public void LongBlurbIsCutAtAWordWithEllipsisInsideRightEdge()
+    {
+        string blurb = string.Concat(Enumerable.Repeat("abcd ", 60)).TrimEnd() + "x";
+        Assert.Equal(300, blurb.Length);
+        var infos = new List<DemoInfo>
+        {
+            new(typeof(ShellFakeDemo), new DemoAttribute("long", "Long", DemoSections.Demos, 1, 2010, blurb, 1280, 720, 60)),
+        };
+        var rec = new DrawRecorder();
+        var t = Assert.Single(DrawBlurbs(infos, rec));
+
+        Assert.Equal(1200f, RightEdge);
+        Assert.True(t.Position.X + rec.MeasureText(t.Text, t.Size).X <= RightEdge, t.Text);
+        Assert.EndsWith("...", t.Text);
+        Assert.EndsWith("abcd...", t.Text); // cut at a word boundary, not mid-word
+        Assert.StartsWith(t.Text[..^3], blurb);
+        Assert.DoesNotContain("?", t.Text);
+    }
+
+    [Fact]
+    public void ShortBlurbIsDrawnUnchanged()
+    {
+        var infos = new List<DemoInfo>
+        {
+            new(typeof(ShellFakeDemo), new DemoAttribute("short", "Short", DemoSections.Demos, 1, 2010, "a short blurb", 1280, 720, 60)),
+        };
+        var t = Assert.Single(DrawBlurbs(infos, new DrawRecorder()));
+        Assert.Equal("a short blurb", t.Text);
+    }
+
+    [Fact]
+    public void RegisteredBlurbsFitAndShmupCreditsMistaMerlin()
+    {
+        var demos = DemoRegistry.Discover(typeof(LauncherShell).Assembly);
+        var rec = new DrawRecorder();
+        var blurbs = DrawBlurbs(demos, rec);
+
+        Assert.Equal(demos.Count, blurbs.Count);
+        Assert.All(blurbs, t => Assert.True(t.Position.X + rec.MeasureText(t.Text, t.Size).X <= RightEdge, t.Text));
+        Assert.Contains("PhonoShmup prototype, with MistaMerlin", blurbs.Select(t => t.Text));
+    }
 }

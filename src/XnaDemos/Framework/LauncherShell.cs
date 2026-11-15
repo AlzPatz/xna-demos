@@ -31,6 +31,8 @@ public sealed class LauncherShell
     private const float FirstSectionY = 100f;
     private const float HeadingHeight = 36f;
     private const float SectionGap = 14f;
+    private const float BlurbOffset = 420f;
+    private const float BlurbSize = 16f;
 
     private static readonly Colour Background = Colour.FromBytes(16, 20, 32);
     private static readonly Colour Highlight = Colour.FromBytes(40, 60, 110);
@@ -254,11 +256,35 @@ public sealed class LauncherShell
             float ty = rect.Top + 5f;
             d.Text(a.Title, new Vector2(rect.Left + 20f, ty), Colour.White, 20f);
             d.Text(a.Year.ToString(System.Globalization.CultureInfo.InvariantCulture), new Vector2(rect.Left + 340f, ty), Colour.Yellow, 20f);
-            d.Text(a.Blurb, new Vector2(rect.Left + 420f, ty + 2f), Dim, 16f);
+            float bx = rect.Left + BlurbOffset;
+            d.Text(FitText(d, a.Blurb, BlurbSize, RowLeft + RowWidth - bx), new Vector2(bx, ty + 2f), Dim, BlurbSize);
         }
 
         d.Text("Up/Down or mouse to choose, Enter or click to start, Esc to quit, F11 fullscreen",
             new Vector2(MenuWidth / 2f, MenuHeight - 30f), Dim, 16f, TextAlign.Centre);
         d.End();
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> if it measures within <paramref name="maxWidth"/>; else the longest
+    /// word-boundary prefix that fits with "..." appended (a character cut if no word fits).
+    /// </summary>
+    internal static string FitText(IDraw2D d, string text, float size, float maxWidth)
+    {
+        if (d.MeasureText(text, size).X <= maxWidth) return text;
+        const string Ellipsis = "...";
+
+        for (int cut = text.LastIndexOf(' '); cut > 0; cut = text.LastIndexOf(' ', cut - 1))
+        {
+            string candidate = text[..cut].TrimEnd() + Ellipsis;
+            if (candidate.Length > Ellipsis.Length && d.MeasureText(candidate, size).X <= maxWidth) return candidate;
+        }
+
+        for (int len = text.Length - 1; len > 0; len--)
+        {
+            string candidate = text[..len].TrimEnd() + Ellipsis;
+            if (d.MeasureText(candidate, size).X <= maxWidth) return candidate;
+        }
+        return Ellipsis;
     }
 }

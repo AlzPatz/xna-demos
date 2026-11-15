@@ -73,7 +73,7 @@ public class ShmupDemoTests
         Assert.Equal(720, info.Attribute.Height);
         Assert.Equal(60, info.Attribute.StepHz);
         Assert.False(info.Attribute.PointSampling);
-        Assert.Equal("PhonoShmup prototype", info.Attribute.Blurb);
+        Assert.Equal("PhonoShmup prototype, with MistaMerlin", info.Attribute.Blurb);
         Assert.All(info.Attribute.Title, c => Assert.InRange(c, ' ', '~'));
         Assert.All(info.Attribute.Blurb, c => Assert.InRange(c, ' ', '~'));
 
