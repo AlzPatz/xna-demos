@@ -38,13 +38,17 @@ public enum PhonoJackScreen
 /// (see <see cref="PhonoJackShaders"/>).
 ///
 /// Part 4 (Ape2D presentation): the effects are GLSL ports of shaderEffect.fx run by the host
-/// through <see cref="IPostProcess"/>, and the level opens with the 3D-canvas camera swing faked in
-/// 2D (<see cref="PhonoJackSwing"/>, composed into every level Begin transform).
+/// through <see cref="IPostProcess"/>, and the level opens with the original 3D canvas swing: the
+/// host shows the finished frame on the tilted game quad and the camera eases in to the game pose
+/// (<see cref="ICanvas3D"/>, <see cref="PhonoJackCanvas3D"/>, <see cref="PhonoJackCanvasCamera"/>;
+/// docs/reference/ape2d-canvas/Camera3D.cs:95-131, GameCanvasManager.cs:104-130). Once the camera
+/// reaches the game pose the hook turns off and the level is shown flat. The level's own 2D drawing
+/// is the same with or without the swing.
 /// </summary>
 [Demo("phonojack", "PhonoJack", DemoSections.Demos, 20, 2010,
       "Project Beat platformer engine: a tiled level with pixel-mask collision, five parallax skyline layers and drifting blimps.",
       1280, 720, 60)]
-public sealed class PhonoJackDemo : IDemo, IPostProcess
+public sealed class PhonoJackDemo : IDemo, IPostProcess, ICanvas3D
 {
     /// <summary>Engine resolution (MANIFEST: 1280x720 screens; TiledLevelLayer.cs:112-113).</summary>
     public const int ScreenWidth = 1280;
@@ -141,7 +145,8 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
 
     private readonly float[] _params = new float[PostProcess.MaxParams];
     private float _elapsedMs;
-    private int _swingSteps;
+    private PhonoJackCanvasCamera _canvasCamera = new();
+    private static readonly IReadOnlyList<CanvasVertex> GameQuad = PhonoJackCanvas3D.Quad(ScreenWidth, ScreenHeight);
 
     /// <summary>The selected post-process shader (a <see cref="PhonoJackShaders"/> name), or null for none.</summary>
     public string? ShaderName { get; private set; }
@@ -152,12 +157,21 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
     /// </summary>
     public float[] Params => _params;
 
-    /// <summary>The level-start swing for the level steps run so far; identity on the title and once it has settled.</summary>
-    public Matrix3x2 SwingTransform =>
-        Screen == PhonoJackScreen.Level ? PhonoJackSwing.AtStep(_swingSteps) : Matrix3x2.Identity;
+    /// <summary>The level-start canvas camera, stepped once per level update.</summary>
+    public PhonoJackCanvasCamera CanvasCamera => _canvasCamera;
 
-    /// <summary>Skips the level-start swing (tests that assert unswung screen positions).</summary>
-    internal void FinishSwing() => _swingSteps = PhonoJackSwing.Steps;
+    /// <summary>On in the level until the camera reaches the game pose; never on the title (its canvas is not ported to 3D).</summary>
+    public bool Canvas3DActive => Screen == PhonoJackScreen.Level && !_canvasCamera.Done;
+    public Vector3 CameraPosition => _canvasCamera.Position;
+    public Vector3 CameraFocus => _canvasCamera.Focus;
+    /// <summary>The game canvas quad at 1280x720 (GameCanvasManager.cs:104-130).</summary>
+    public IReadOnlyList<CanvasVertex> CanvasQuad => GameQuad;
+    public float FieldOfViewRadians => PhonoJackCanvas3D.ViewAngle;
+    public float NearPlane => PhonoJackCanvas3D.NearPlane;
+    public float FarPlane => PhonoJackCanvas3D.FarPlane;
+
+    /// <summary>Skips the level-start swing: the camera jumps to the game pose and the 3D hook turns off.</summary>
+    internal void FinishSwing() => _canvasCamera.Finish();
 
     public void Load(DemoContext ctx)
     {
@@ -191,7 +205,7 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
         DebugCursor = false;
         ShaderName = null;
         _elapsedMs = 0f;
-        _swingSteps = 0;
+        _canvasCamera = new PhonoJackCanvasCamera();
         Array.Clear(_params);
 
         Player = new PhonoJackPlayer(Mask.Raw, Level.WorldWidth, Level.WorldHeight, Level.PlayerStartX, Level.PlayerStartY);
@@ -259,7 +273,9 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
 
         // GameDirector.cs:158-166: the music starts once, when the level update count passes 100.
         _levelUpdates++;
-        if (_swingSteps < PhonoJackSwing.Steps) _swingSteps++;
+        // The canvas camera (Camera3D.cs:98-120); lookatgame is set on the update that pushes the level
+        // (GameDirector.cs:152), so it runs from the first level update.
+        _canvasCamera.Step(dt);
         if (!_musicStarted && _levelUpdates > MusicWaitUpdates)
         {
             _musicStarted = true;
@@ -347,32 +363,30 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
             return;
         }
 
-        // Every level batch goes through the level-start swing (identity once it has settled).
-        var swing = SwingTransform;
-
+        // The level-start swing is the host's 3D canvas (ICanvas3D), so the 2D drawing is plain screen space.
         // Draw orders: parallax 0, blimps 1, level 2 (screenPlatformer.cs:318, :377, :306).
-        d.Begin(swing);
+        d.Begin(Matrix3x2.Identity);
         DrawParallax(d, white);
         DrawBlimps(d, white);
         d.End();
 
-        DrawLevel(d, white, swing);
+        DrawLevel(d, white);
 
         // Flamers and fireballs, draw order 3 (Flamer.xml:9, screenPlatformer.cs:393).
-        d.Begin(swing);
+        d.Begin(Matrix3x2.Identity);
         DrawFlamers(d, white);
         DrawProjectiles(d, white);
         d.End();
 
         // The player, draw order 4 (PhonoJack.xml:9), after the level.
-        d.Begin(swing);
+        d.Begin(Matrix3x2.Identity);
         DrawPlayer(d, white);
         d.End();
 
         // The cross-hair, centred on its point, only while F1 has it on.
         if (DebugCursor)
         {
-            d.Begin(swing);
+            d.Begin(Matrix3x2.Identity);
             d.Sprite(_cursor, new Vector2(CursorX - CameraLeft, CursorY - CameraTop), null, white, 0f,
                 new Vector2(_cursor.Width / 2f, _cursor.Height / 2f), 1f, SpriteFlip.None, 0f);
             d.End();
@@ -481,9 +495,9 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
     /// <summary>
     /// TiledLevelLayer.cs:253-651: every tile cell that overlaps the view, in world pixels under the
     /// camera transform, skipping empty cells (:286) and flipping per cell (:284, :665-674).
-    /// The camera translation applies first, then <paramref name="swing"/>.
+    /// Only the camera translation applies (the level-start swing is the host's 3D canvas).
     /// </summary>
-    private void DrawLevel(IDraw2D d, Colour white, Matrix3x2 swing)
+    private void DrawLevel(IDraw2D d, Colour white)
     {
         int tw = Level.TileWidth, th = Level.TileHeight;
         int firstColumn = Math.Max(0, CameraLeft / tw);
@@ -491,7 +505,7 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess
         int firstRow = Math.Max(0, CameraTop / th);
         int lastRow = Math.Min(Level.TilesHigh - 1, (CameraTop + ScreenHeight - 1) / th);
 
-        d.Begin(Matrix3x2.CreateTranslation(-CameraLeft, -CameraTop) * swing);
+        d.Begin(Matrix3x2.CreateTranslation(-CameraLeft, -CameraTop));
         for (int row = firstRow; row <= lastRow; row++)
         {
             for (int column = firstColumn; column <= lastColumn; column++)

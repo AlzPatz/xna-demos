@@ -7,8 +7,9 @@ namespace XnaDemos.Tests.PhonoJack;
 
 /// <summary>
 /// Part 4: the post-process key table (keys 1-7, 0 off), the registry-wide "no hook, no effect"
-/// rule, the embedded shader names, and the 2D-faked level-start swing. Pixels are not checked
-/// here: the shaders are unproven until a live --demo phonojack --capture (G4).
+/// rule and the embedded shader names (the level-start 3D canvas swing is in
+/// PhonoJackCanvas3DTests). Pixels are not checked here: the shaders are unproven until a live
+/// --demo phonojack --capture (G4).
 /// </summary>
 public class PhonoJackPostProcessTests
 {
@@ -169,67 +170,6 @@ public class PhonoJackPostProcessTests
         using var stream = typeof(PhonoJackDemo).Assembly.GetManifestResourceStream("XnaDemos.Shaders.PhonoJackSpotLight.glsl");
         var text = new StreamReader(stream!).ReadToEnd();
         Assert.Contains("#if YAK2D_TEXTURE_ROWS_BOTTOM_UP", text); // G6
-    }
-
-    [Fact]
-    public void SwingStartsAwayFromIdentityAndEndsExactlyThere()
-    {
-        Assert.NotEqual(Matrix3x2.Identity, PhonoJackSwing.Transform(0f));
-        Assert.NotEqual(Matrix3x2.Identity, PhonoJackSwing.Transform(0.5f));
-        Assert.Equal(Matrix3x2.Identity, PhonoJackSwing.Transform(1f));
-        Assert.Equal(Matrix3x2.Identity, PhonoJackSwing.Transform(2f));
-
-        // The pivot stays put and the start view is shrunk inside the screen.
-        var t0 = PhonoJackSwing.Transform(0f);
-        var centre = Vector2.Transform(new Vector2(640, 360), t0);
-        Assert.Equal(640f, centre.X, 3);
-        Assert.Equal(360f, centre.Y, 3);
-        var corner = Vector2.Transform(Vector2.Zero, t0);
-        Assert.InRange(corner.X, 0f, 640f);
-    }
-
-    [Fact]
-    public void DemoSwingIsIdentityOnTheTitleAndSettlesAfterItsSteps()
-    {
-        var rig = new Rig();
-        Assert.Equal(Matrix3x2.Identity, rig.Demo.SwingTransform);
-        rig.Steps(30);
-        Assert.Equal(Matrix3x2.Identity, rig.Demo.SwingTransform); // the title doesn't swing
-
-        rig.Press(Key.Enter);
-        Assert.Equal(PhonoJackScreen.Level, rig.Demo.Screen);
-        Assert.NotEqual(Matrix3x2.Identity, rig.Demo.SwingTransform);
-
-        rig.Steps(PhonoJackSwing.Steps - 1);
-        Assert.NotEqual(Matrix3x2.Identity, rig.Demo.SwingTransform);
-        rig.Steps(1);
-        Assert.Equal(Matrix3x2.Identity, rig.Demo.SwingTransform);
-        rig.Steps(100);
-        Assert.Equal(Matrix3x2.Identity, rig.Demo.SwingTransform);
-    }
-
-    [Fact]
-    public void LevelDrawingGoesThroughTheSwing()
-    {
-        var rig = new Rig();
-        rig.Press(Key.Enter);
-
-        var swung = new DrawRecorder();
-        rig.Demo.Draw(swung);
-        rig.Demo.FinishSwing();
-        var plain = new DrawRecorder();
-        rig.Demo.Draw(plain);
-
-        var a = swung.Commands.OfType<TrianglesCommand>().ToArray();
-        var b = plain.Commands.OfType<TrianglesCommand>().ToArray();
-        Assert.Equal(b.Length, a.Length);
-        var swing = PhonoJackSwing.Transform(0f);
-        for (int i = 0; i < a.Length; i++)
-        {
-            var expected = Vector2.Transform(b[i].Vertices[0].Position, swing);
-            Assert.Equal(expected.X, a[i].Vertices[0].Position.X, 2);
-            Assert.Equal(expected.Y, a[i].Vertices[0].Position.Y, 2);
-        }
     }
 
     private sealed class NoHookDemo : IDemo
