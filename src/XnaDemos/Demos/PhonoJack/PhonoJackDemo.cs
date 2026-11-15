@@ -160,8 +160,12 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess, ICanvas3D
     /// <summary>The level-start canvas camera, stepped once per level update.</summary>
     public PhonoJackCanvasCamera CanvasCamera => _canvasCamera;
 
-    /// <summary>On in the level until the camera reaches the game pose; never on the title (its canvas is not ported to 3D).</summary>
-    public bool Canvas3DActive => Screen == PhonoJackScreen.Level && !_canvasCamera.Done;
+    /// <summary>
+    /// On for the whole level: the swing animates, then the camera holds the game pose, as the
+    /// original's RenderEngine draws the game canvas as a 3D quad for the whole level
+    /// (docs/reference/ape2d-canvas/RenderEngine.cs). Never on the title (its canvas is not ported to 3D).
+    /// </summary>
+    public bool Canvas3DActive => Screen == PhonoJackScreen.Level;
     public Vector3 CameraPosition => _canvasCamera.Position;
     public Vector3 CameraFocus => _canvasCamera.Focus;
     /// <summary>The game canvas quad at 1280x720 (GameCanvasManager.cs:104-130).</summary>
@@ -170,7 +174,7 @@ public sealed class PhonoJackDemo : IDemo, IPostProcess, ICanvas3D
     public float NearPlane => PhonoJackCanvas3D.NearPlane;
     public float FarPlane => PhonoJackCanvas3D.FarPlane;
 
-    /// <summary>Skips the level-start swing: the camera jumps to the game pose and the 3D hook turns off.</summary>
+    /// <summary>Skips the level-start swing: the camera jumps to the game pose and the 3D hook stays on.</summary>
     internal void FinishSwing() => _canvasCamera.Finish();
 
     public void Load(DemoContext ctx)

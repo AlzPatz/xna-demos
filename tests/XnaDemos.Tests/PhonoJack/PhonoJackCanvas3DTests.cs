@@ -139,7 +139,7 @@ public class PhonoJackCanvas3DTests
 
         int easing = 0;
         float lastScale = 0f;
-        for (int i = 0; i < 200 && rig.Demo.Canvas3DActive; i++)
+        for (int i = 0; i < 200 && !cam.Done; i++)
         {
             rig.Steps(1);
             if (cam.JustChangedFocus) continue;
@@ -154,40 +154,42 @@ public class PhonoJackCanvas3DTests
             lastScale = cam.ScaleCount;
         }
 
-        Assert.False(rig.Demo.Canvas3DActive);
+        Assert.True(cam.Done);
+        Assert.True(rig.Demo.Canvas3DActive); // the level stays 3D at the game pose
         // 1/60 s per step over PI at dt / 0.2 per step: about 38 easing steps, plus the step that ends the wait.
         Assert.InRange(easing, 30, 45);
     }
 
     [Fact]
-    public void After110LevelStepsTheHookIsOffAtExactlyTheGamePose()
+    public void After110LevelStepsTheHookStaysOnAtExactlyTheGamePose()
     {
         var rig = new Rig();
         rig.EnterLevel();
         rig.Steps(110);
-        Assert.False(rig.Demo.Canvas3DActive);
-        Assert.Null(Canvas3D.Active(rig.Demo));
+        Assert.True(rig.Demo.Canvas3DActive);
+        Assert.Same(rig.Demo, Canvas3D.Active(rig.Demo));
         Assert.True(rig.Demo.CanvasCamera.Done);
         Assert.Equal(PhonoJackCanvas3D.GamePosition, rig.Demo.CameraPosition);
         Assert.Equal(PhonoJackCanvas3D.GameFocus, rig.Demo.CameraFocus);
         Assert.Equal(1f, rig.Demo.CanvasCamera.ScaleCount);
 
         rig.Steps(100);
-        Assert.False(rig.Demo.Canvas3DActive);
-        Assert.Null(Canvas3D.Active(rig.Demo));
+        Assert.True(rig.Demo.Canvas3DActive);
+        Assert.Same(rig.Demo, Canvas3D.Active(rig.Demo));
         Assert.Equal(PhonoJackCanvas3D.GamePosition, rig.Demo.CameraPosition);
         Assert.Equal(PhonoJackCanvas3D.GameFocus, rig.Demo.CameraFocus);
     }
 
     [Fact]
-    public void FinishSwingTurnsTheHookOffAndLoadResetsIt()
+    public void FinishSwingKeepsTheHookOnAtTheGamePoseAndLoadResetsIt()
     {
         var rig = new Rig();
         rig.EnterLevel();
         Assert.True(rig.Demo.Canvas3DActive);
         rig.Demo.FinishSwing();
-        Assert.False(rig.Demo.Canvas3DActive);
-        Assert.Null(Canvas3D.Active(rig.Demo));
+        Assert.True(rig.Demo.Canvas3DActive);
+        Assert.Same(rig.Demo, Canvas3D.Active(rig.Demo));
+        Assert.True(rig.Demo.CanvasCamera.Done);
         Assert.Equal(PhonoJackCanvas3D.GamePosition, rig.Demo.CameraPosition);
         Assert.Equal(PhonoJackCanvas3D.GameFocus, rig.Demo.CameraFocus);
 
@@ -237,7 +239,7 @@ public class PhonoJackCanvas3DTests
         var swung = new DrawRecorder();
         rig.Demo.Draw(swung);
         rig.Demo.FinishSwing();
-        Assert.False(rig.Demo.Canvas3DActive);
+        Assert.True(rig.Demo.Canvas3DActive);
         var plain = new DrawRecorder();
         rig.Demo.Draw(plain);
 

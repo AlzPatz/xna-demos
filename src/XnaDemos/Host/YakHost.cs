@@ -30,6 +30,12 @@ internal sealed class YakHost : IApplication
     /// <summary>Depth decrement per command; room for 99,999 commands per frame (BH SpriteLayer).</summary>
     public const float DepthStep = 1e-5f;
 
+    /// <summary>
+    /// Smallest near plane given to the 3D canvas camera. The original's 0.0001 (PhonoJack) costs
+    /// depth precision; 0.01 was used in the manager's live capture that rendered correctly.
+    /// </summary>
+    public const float MinCanvasNearPlane = 0.01f;
+
     // --capture: one fixed step per Update, a surface readback every CaptureEverySteps steps and at the last.
     public const int CaptureEverySteps = 60;
     // Provisional (BH): extra updates to wait for outstanding readbacks before exiting anyway (2 s at 60 Hz).
@@ -83,7 +89,6 @@ internal sealed class YakHost : IApplication
     private IMeshRenderStage? _meshStage;
     private IReadOnlyList<Fw.CanvasVertex>? _meshQuad;
     private bool _canvasFailed;
-    private bool _canvasLightingFailed;
     private bool _frameCanvas;
     private System.Reflection.MethodInfo? _clearDepth;
     private bool _clearDepthLookedUp;
@@ -150,7 +155,6 @@ internal sealed class YakHost : IApplication
         _meshStage = null;
         _meshQuad = null;
         _canvasFailed = false;
-        _canvasLightingFailed = false;
         _frameCanvas = false;
 
         // BlendState.Alpha: non-premultiplied SrcAlpha / InvSrcAlpha, as XNA's AlphaBlend.
@@ -458,8 +462,9 @@ internal sealed class YakHost : IApplication
     /// Sets up this frame's 3D canvas, if the running demo's hook is active
     /// (<see cref="Fw.Canvas3D.Active"/>): on first use the mesh render stage, its mesh (the hook's
     /// 6 vertices) and lighting that leaves the texel unchanged; per size, the 3D camera (the hook's
-    /// FOV / near / far, the target's aspect) and a same-size canvas target; every frame, the camera
-    /// view from the hook's pose. No hook: nothing happens and the frame renders exactly as before.
+    /// FOV in degrees, near at least <see cref="MinCanvasNearPlane"/>, the hook's far, the target's
+    /// aspect) and a same-size canvas target; every frame, the camera view from the hook's pose.
+    /// No hook: nothing happens and the frame renders exactly as before.
     /// Any failure is logged once and the frame is shown flat from then on.
     /// </summary>
     private void PrepareCanvas3D(IServices yak)
@@ -482,8 +487,14 @@ internal sealed class YakHost : IApplication
             var pos = hook.CameraPosition;
             var focus = hook.CameraFocus;
             if (_current.Camera3D == null)
+            {
+                // Yak2D 1.3.0 takes the FOV in degrees (45 for the original's PiOver4). Its doc says
+                // horizontal, but live captures show it behaves as vertical like XNA's, so no conversion.
+                float fovDegrees = hook.FieldOfViewRadians * 180f / MathF.PI;
+                float near = MathF.Max(hook.NearPlane, MinCanvasNearPlane);
                 _current.Camera3D = yak.Cameras.CreateCamera3D(pos, focus, Fw.Canvas3D.Up,
-                    hook.FieldOfViewRadians, vw / (float)vh, hook.NearPlane, hook.FarPlane);
+                    fovDegrees, vw / (float)vh, near, hook.FarPlane);
+            }
             else
                 yak.Cameras.SetCamera3DView(_current.Camera3D, pos, focus, Fw.Canvas3D.Up);
 
@@ -493,167 +504,56 @@ internal sealed class YakHost : IApplication
         catch (Exception ex)
         {
             // Reported once, then the 3D canvas is skipped and the demo shows flat.
-            var inner = ex is System.Reflection.TargetInvocationException { InnerException: { } ie } ? ie : ex;
-            Console.Error.WriteLine($"3D canvas disabled: {inner.Message}");
+            Console.Error.WriteLine($"3D canvas disabled: {ex.Message}");
             _canvasFailed = true;
             _frameCanvas = false;
         }
     }
 
     /// <summary>
-    /// The hook's vertices as Vertex3D. Its members are found by name and type (a Vector3 named
-    /// "Position", a Vector3 named "Normal", a Vector2 named "TexCoord"/"TexCoord0"/"Uv" or containing
-    /// "Tex"/"Uv") because Vertex3D's 1.3.0 layout isn't in the project's Yak2D facts (unconfirmed).
+    /// The hook's vertices as Yak2D 1.3.0 Vertex3D { Vector3 Position; Vector3 Normal; Vector2 TexCoord }.
     /// </summary>
     private static Vertex3D[] BuildMesh(IReadOnlyList<Fw.CanvasVertex> quad)
     {
-        var type = typeof(Vertex3D);
-        var position = FindVertexMember(type, typeof(Vector3), new[] { "Position" }, new[] { "position" });
-        var normal = FindVertexMember(type, typeof(Vector3), new[] { "Normal" }, new[] { "normal" });
-        var uv = FindVertexMember(type, typeof(Vector2), new[] { "TexCoord", "TexCoord0", "TexCoords", "Uv", "UV", "TextureCoordinate" },
-            new[] { "tex", "uv" });
-
         var verts = new Vertex3D[quad.Count];
         for (int i = 0; i < quad.Count; i++)
         {
-            object boxed = new Vertex3D();
-            SetMember(position, boxed, quad[i].Position);
-            SetMember(normal, boxed, quad[i].Normal);
-            SetMember(uv, boxed, quad[i].Uv);
-            verts[i] = (Vertex3D)boxed;
+            verts[i] = new Vertex3D
+            {
+                Position = quad[i].Position,
+                Normal = quad[i].Normal,
+                TexCoord = quad[i].Uv,
+            };
         }
         return verts;
     }
 
-    private static System.Reflection.MemberInfo FindVertexMember(Type type, Type memberType, string[] exact, string[] contains)
-    {
-        var members = WritableMembers(type).Where(m => MemberType(m) == memberType).ToList();
-        foreach (var name in exact)
-        {
-            var hit = members.FirstOrDefault(m => m.Name == name);
-            if (hit != null) return hit;
-        }
-        var partial = members.FirstOrDefault(m => contains.Any(c => m.Name.Contains(c, StringComparison.OrdinalIgnoreCase)));
-        return partial ?? throw new InvalidOperationException(
-            $"{type.Name} has no writable {memberType.Name} member named like {string.Join("/", exact)}");
-    }
-
     /// <summary>
-    /// Lighting that leaves the canvas texel at its true colour: one white light with ambient
-    /// coefficient 1, no specular, and its diffuse attenuated to nothing (a point light far away,
-    /// attenuation 1000). The config types come from the parameters of
-    /// SetMeshRenderLightingProperties(stage, config) and SetMeshRenderLights(stage, config[]) and
-    /// their members are filled by name, because their 1.3.0 fields aren't in the project's Yak2D
-    /// facts (every member name used here is unconfirmed). A failure is logged once and the mesh is
-    /// drawn with the stage's default lighting.
+    /// Lighting that leaves the canvas texel at its true colour (checked live): one white directional
+    /// light with ambient coefficient 1 and no specular, set instantly (transition 0). A failure is
+    /// not caught here: it reaches <see cref="PrepareCanvas3D"/>, which reports it.
     /// </summary>
-    private void SetCanvasLighting(IServices yak, IMeshRenderStage stage)
+    private static void SetCanvasLighting(IServices yak, IMeshRenderStage stage)
     {
-        if (_canvasLightingFailed) return;
-        try
+        yak.Stages.SetMeshRenderLightingProperties(stage, new MeshRenderLightingPropertiesConfiguration
         {
-            object stages = yak.Stages;
-            var type = stages.GetType();
-            var methods = type.GetMethods().Concat(type.GetInterfaces().SelectMany(i => i.GetMethods())).ToList();
-
-            var props = methods.FirstOrDefault(m => m.Name == "SetMeshRenderLightingProperties" &&
-                m.GetParameters() is { Length: 2 } ps && ps[0].ParameterType.IsInstanceOfType(stage))
-                ?? throw new InvalidOperationException("no SetMeshRenderLightingProperties(stage, config) on the stages service");
-            var lights = methods.FirstOrDefault(m => m.Name == "SetMeshRenderLights" &&
-                m.GetParameters() is { Length: 2 } ps && ps[0].ParameterType.IsInstanceOfType(stage) && ps[1].ParameterType.IsArray)
-                ?? throw new InvalidOperationException("no SetMeshRenderLights(stage, config[]) on the stages service");
-
-            var propsType = props.GetParameters()[1].ParameterType;
-            var propsConfig = Activator.CreateInstance(propsType)
-                ?? throw new InvalidOperationException($"cannot create {propsType.Name}");
-            FillLightingMembers(propsConfig);
-
-            var lightType = lights.GetParameters()[1].ParameterType.GetElementType()!;
-            var light = Activator.CreateInstance(lightType)
-                ?? throw new InvalidOperationException($"cannot create {lightType.Name}");
-            if (!FillLightingMembers(light).Contains("ambient"))
-                throw new InvalidOperationException($"{lightType.Name} has no ambient coefficient member");
-            var array = Array.CreateInstance(lightType, 1);
-            array.SetValue(light, 0);
-
-            props.Invoke(stages, new[] { stage, propsConfig });
-            lights.Invoke(stages, new object[] { stage, array });
-        }
-        catch (Exception ex)
+            NumberOfActiveLights = 1,
+            Shininess = 1f,
+            SpecularColour = Vector3.Zero,
+        }, 0f);
+        yak.Stages.SetMeshRenderLights(stage, new[]
         {
-            var inner = ex is System.Reflection.TargetInvocationException { InnerException: { } ie } ? ie : ex;
-            Console.Error.WriteLine($"3D canvas lighting not set (default lighting used): {inner.Message}");
-            _canvasLightingFailed = true;
-        }
-    }
-
-    /// <summary>Fills a lighting config's members by name (see <see cref="SetCanvasLighting"/>); returns the kinds that were set.</summary>
-    private static HashSet<string> FillLightingMembers(object config)
-    {
-        var set = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var m in WritableMembers(config.GetType()))
-        {
-            var name = m.Name.ToLowerInvariant();
-            var t = MemberType(m);
-            object? value = null;
-            string? kind = null;
-
-            if (t.IsEnum && name.Contains("type"))
+            new MeshRenderLightConfiguration
             {
-                // A point light, so its diffuse and specular can be attenuated away.
-                if (Enum.TryParse(t, "Point", ignoreCase: true, out var point)) { value = point; kind = "type"; }
-            }
-            else if (name.Contains("ambient") && IsScalar(t)) { value = Scalar(t, 1f); kind = "ambient"; }
-            else if (name.Contains("attenuation") && IsScalar(t)) { value = Scalar(t, 1000f); kind = "attenuation"; }
-            else if (name.Contains("shininess") && IsScalar(t)) { value = Scalar(t, 1f); kind = "shininess"; }
-            else if ((name.Contains("numberofactivelights") || name.Contains("activelights") || name.Contains("numlights") || name.Contains("lightcount")) && IsScalar(t))
-            { value = Scalar(t, 1f); kind = "count"; }
-            else if (name.Contains("specular") && (name.Contains("colour") || name.Contains("color")))
-            { value = ColourValue(t, 0f); kind = "specular"; }
-            else if (name.Contains("colour") || name.Contains("color"))
-            { value = ColourValue(t, 1f); kind = "colour"; }
-            else if (name.Contains("position"))
-            {
-                // Far away, so the attenuated diffuse is nothing.
-                value = t == typeof(Vector3) ? (object)new Vector3(0f, 0f, 1000f)
-                      : t == typeof(Vector4) ? (object)new Vector4(0f, 0f, 1000f, 1f) : null;
-                kind = "position";
-            }
-
-            if (value == null || kind == null) continue;
-            SetMember(m, config, value);
-            set.Add(kind);
-        }
-        return set;
-    }
-
-    private static bool IsScalar(Type t) => t == typeof(float) || t == typeof(double) || t == typeof(int) || t == typeof(uint);
-
-    private static object Scalar(Type t, float v) => Convert.ChangeType(v, t, System.Globalization.CultureInfo.InvariantCulture);
-
-    private static object? ColourValue(Type t, float v) =>
-        t == typeof(Vector3) ? (object)new Vector3(v)
-        : t == typeof(Vector4) ? (object)new Vector4(v, v, v, 1f)
-        : t == typeof(Colour) ? (object)new Colour(v, v, v, 1f)
-        : null;
-
-    private static IEnumerable<System.Reflection.MemberInfo> WritableMembers(Type type)
-    {
-        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
-        foreach (var f in type.GetFields(flags))
-            if (!f.IsInitOnly) yield return f;
-        foreach (var p in type.GetProperties(flags))
-            if (p.CanWrite && p.GetIndexParameters().Length == 0) yield return p;
-    }
-
-    private static Type MemberType(System.Reflection.MemberInfo m) =>
-        m is System.Reflection.FieldInfo f ? f.FieldType : ((System.Reflection.PropertyInfo)m).PropertyType;
-
-    /// <summary>Sets a member on a boxed struct or a class instance (the box is updated in place).</summary>
-    private static void SetMember(System.Reflection.MemberInfo m, object target, object value)
-    {
-        if (m is System.Reflection.FieldInfo f) f.SetValue(target, value);
-        else ((System.Reflection.PropertyInfo)m).SetValue(target, value);
+                LightType = LightType.Directional,
+                Position = new Vector3(0f, 0f, -1f),
+                Colour = Vector3.One,
+                AmbientCoefficient = 1f,
+                Attenuation = 0f,
+                ConeAngle = 0f,
+                ConeDirection = Vector3.UnitZ,
+            },
+        }, 0f);
     }
 
     /// <summary>
