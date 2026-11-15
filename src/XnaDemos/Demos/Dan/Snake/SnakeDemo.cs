@@ -47,7 +47,12 @@ public sealed class SnakeDemo : IDemo
     public const int Cell = 30;
     public const int ScreenSize = Grid * Cell;
     public const int StepMs = 400;
-    public const int StartLength = 5;
+    /// <summary>
+    /// Start length 4: a head, two body pieces and a tail, as legacy README.md:3 describes the
+    /// original's start. Legacy Form1.cs:50-62 builds that start in the constructor: the head, three
+    /// EatApple() calls, then the tail.
+    /// </summary>
+    public const int StartLength = 4;
     public const string Credit2026 = "Apples, growth and game over added in 2026";
 
     /// <summary>The WinForms control grey (#F0F0F0) the PictureBoxes showed through.</summary>
@@ -104,7 +109,7 @@ public sealed class SnakeDemo : IDemo
 
     /// <summary>
     /// The original's start (legacy Form1.cs:50-62): head at a random x and y in 1..18 heading right,
-    /// body to its left, length 5 (head, three EatApple segments, tail). The original indexed off the
+    /// body to its left, StartLength cells (head, two body, tail). The original indexed off the
     /// grid when x &lt; 4; the port wraps the body cells instead.
     /// </summary>
     private void Restart()

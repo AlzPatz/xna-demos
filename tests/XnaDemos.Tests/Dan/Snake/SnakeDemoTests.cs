@@ -86,7 +86,7 @@ public class SnakeDemoTests
     public void LoadStartsAtTheOriginalLengthHeadingRightWithBodyToTheLeft()
     {
         var demo = Loaded();
-        Assert.Equal(5, demo.Length);
+        Assert.Equal(4, demo.Length);
         Assert.Equal(Heading.Right, demo.CurrentHeading);
         Assert.Equal(0, demo.Score);
         Assert.False(demo.IsGameOver);
@@ -204,7 +204,7 @@ public class SnakeDemoTests
 
         d.Tap(Key.Enter);
         Assert.False(d.Demo.IsGameOver);
-        Assert.Equal(5, d.Demo.Length);
+        Assert.Equal(4, d.Demo.Length);
         Assert.Equal(0, d.Demo.Score);
         Assert.Equal(Heading.Right, d.Demo.CurrentHeading);
         Assert.DoesNotContain("Enter to play again", Texts(d.Demo));
