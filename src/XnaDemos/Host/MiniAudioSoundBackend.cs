@@ -26,8 +26,10 @@ public sealed class MiniAudioSoundBackend : XnaDemos.Framework.ISoundBackend
 
     public void Load(string name, string path, bool loop, float volume)
     {
-        // Music streams from disk; short effects are decoded into memory.
-        var clip = new AudioClip(path, loop);
+        // AudioClip's second parameter is streamFromDisk. Files over 1 MB stream from disk; everything
+        // else, looping or not, is decoded into memory (SoundStreaming.ShouldStream decides by size).
+        var stream = XnaDemos.Framework.SoundStreaming.ShouldStream(new FileInfo(path).Length);
+        var clip = new AudioClip(path, stream);
         var source = new AudioSource(loop ? LoopVoices : EffectVoices);
         source.Volume = volume;
         source.Loop = loop;

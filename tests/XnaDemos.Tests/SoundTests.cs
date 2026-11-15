@@ -95,6 +95,27 @@ public class SoundTests
         Assert.NotNull(t.GetMethod(nameof(ISoundBackend.SetPitch)));
     }
 
+    [Theory]
+    [InlineData(23_512L, false)]     // CarPhysicsFarseer/engine.wav: a 0.1 s loop, decoded into memory
+    [InlineData(0L, false)]
+    [InlineData(999_999L, false)]
+    [InlineData(1_000_000L, false)]  // the threshold itself is not over 1 MB
+    [InlineData(1_000_001L, true)]
+    [InlineData(2_000_000L, true)]   // music-sized: streamed from disk
+    public void ShouldStreamOnlyFilesOverOneMegabyte(long bytes, bool expected)
+    {
+        Assert.Equal(expected, SoundStreaming.ShouldStream(bytes));
+    }
+
+    [Fact]
+    public void EngineWavIsDecodedIntoMemory()
+    {
+        var path = Path.Combine(HostBoundaryTests.RepoRoot(), "assets", "CarPhysicsFarseer", "engine.wav");
+        var length = new FileInfo(path).Length;
+        Assert.Equal(23_512L, length);
+        Assert.False(SoundStreaming.ShouldStream(length));
+    }
+
     private sealed class ThrowingLoadBackend : ISoundBackend
     {
         public void Load(string name, string path, bool loop, float volume) => throw new FileNotFoundException(path);
