@@ -27,6 +27,10 @@ public class PhonoJackDemoTests
         {
             Demo.Load(new DemoContext(new AssetTextures(AppContext.BaseDirectory), new StbImages(AppContext.BaseDirectory),
                 new FakeSound(), random ?? new Random(1), Virtual));
+            // Leave the title: this step only switches screens (no level update, no Random call).
+            Source.Keys.Add(Key.Enter);
+            Steps(1);
+            Source.Keys.Remove(Key.Enter);
         }
 
         public void Steps(int n)

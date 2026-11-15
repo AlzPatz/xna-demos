@@ -4,21 +4,35 @@ using XnaDemos.Framework;
 
 namespace XnaDemos.Demos.PhonoJack;
 
+/// <summary>Which screen the demo shows: the logo (GameDirector.cs:115-116) or the level.</summary>
+public enum PhonoJackScreen
+{
+    Title,
+    Level,
+}
+
 /// <summary>
-/// PhonoJack (April 2010, XNA 3.1 on the Ape2D engine), parts 1-2: the level from SimpleLevel.xml
-/// drawn from the L1-BG1 tile sheet with per-tile flips, the per-tile pixel collision mask, the 5
-/// parallax layers and the drifting blimps, and PhonoJack himself (run, skid, variable jump, wall
-/// slide, wall jump) with the camera following him.
-/// Ported from legacy/PhonoJack/Ape2D: screenPlatformer.cs, TiledLevelLayer.cs, ParralaxLayer.cs,
-/// BaseBackgroundObject.cs, WorldCollisionCalculator.cs, BasePlatformerCharacter.cs and
-/// PhonoJackPlatformer.cs.
+/// PhonoJack (April 2010, XNA 3.1 on the Ape2D engine), parts 1-3: the logo title screen, then the
+/// level from SimpleLevel.xml drawn from the L1-BG1 tile sheet with per-tile flips, the per-tile
+/// pixel collision mask, the 5 parallax layers and the drifting blimps, PhonoJack himself (run,
+/// skid, variable jump, wall slide, wall jump) with the camera following him, the three Flamers
+/// that walk, turn and shoot harmless fireballs, and the music starting 100 updates into the level.
+/// Ported from legacy/PhonoJack: Beat/GameDirector/GameDirector.cs, Ape2D screenSplash.cs (class
+/// screenLogo), screenPlatformer.cs, TiledLevelLayer.cs, ParralaxLayer.cs, BaseBackgroundObject.cs,
+/// WorldCollisionCalculator.cs, BasePlatformerCharacter.cs, PhonoJackPlatformer.cs,
+/// FlamerPlatformer.cs, Projectile.cs and ProjectileLoader.cs.
 ///
-/// Controls: arrows / A-D / D-pad / left stick run; Space, Z, Up, X or pad A / B jump (hold for a
-/// higher jump, press beside a green wall to jump off it); Shift or pad X runs with the fast
-/// acceleration. F1 toggles the debug cross-hair: while it is on, arrows or WASD move it 5 px per
-/// step in world space and the camera follows it (the original's screen-space cross-hair moved by
-/// the DPad, 5 px with RB held, screenPlatformer.cs:333-346). Pad Back quits
-/// (screenPlatformer.cs:366). Escape is the shell's.
+/// The original's front-end text menus (BeatFrontEndScreens, drawn over the logo in a 3D scene)
+/// depend on a base class that is not in legacy/, so the title is the logo alone and Enter, a left
+/// click or pad Start (the front end's advance button, ScreenSplash.cs:29) starts the level.
+///
+/// Controls: Enter, click or pad Start on the title starts the level. In the level: arrows / A-D /
+/// D-pad / left stick run; Space, Z, Up, X or pad A / B jump (hold for a higher jump, press beside a
+/// green wall to jump off it); Shift or pad X runs with the fast acceleration. F1 toggles the debug
+/// cross-hair: while it is on, arrows or WASD move it 5 px per step in world space and the camera
+/// follows it (the original's screen-space cross-hair moved by the DPad, 5 px with RB held,
+/// screenPlatformer.cs:333-346). Pad Back quits (screenSplash.cs:41, screenPlatformer.cs:366).
+/// Escape is the shell's (it stops the music).
 /// </summary>
 [Demo("phonojack", "PhonoJack", DemoSections.Demos, 20, 2010,
       "Project Beat platformer engine: a tiled level with pixel-mask collision, five parallax skyline layers and drifting blimps.",
@@ -41,9 +55,31 @@ public sealed class PhonoJackDemo : IDemo
     /// <summary>The red cross-hair, "Content\Random\target" (screenPlatformer.cs:285; MANIFEST Effects table).</summary>
     public const string CursorAsset = "PhonoJack/fx/target";
 
+    /// <summary>"Content/logoscreen", the title (screenSplash.cs:34; MANIFEST screens table).</summary>
+    public const string LogoAsset = "PhonoJack/screens/logoscreen";
+
+    /// <summary>
+    /// The level music: XACT cue 4 (GameDirector.cs:165, Play(4, "menu", 0, 16)), which MANIFEST.md
+    /// maps to menumusic3.wav. Loaded looping. The name is prefixed because the sound manager is
+    /// shared by every demo.
+    /// </summary>
+    public const string MusicName = "phonojack.music";
+    /// <summary>See <see cref="MusicName"/>.</summary>
+    public const string MusicAsset = "PhonoJack/audio/menumusic3.wav";
+    /// <summary>Level updates before the music starts: it plays when the count passes this (GameDirector.cs:30, :161-166).</summary>
+    public const int MusicWaitUpdates = 100;
+
     private readonly List<PhonoJackBlimp> _blimps = new();
+    private readonly List<PhonoJackFlamer> _flamers = new();
+    private readonly List<PhonoJackProjectile> _projectiles = new();
+    private readonly List<PhonoJackProjectile> _projectilesToAdd = new(); // screenPlatformer.cs:51
     private Random _random = null!; // ctx.Random, set in Load
+    private ISound _sound = null!;   // ctx.Sound, set in Load
+    private int _levelUpdates;
+    private bool _musicStarted;
     private ITexture _tiles = null!, _background = null!, _blimp = null!, _cursor = null!;
+    private ITexture _logo = null!, _fireball = null!;
+    private readonly Dictionary<PhonoJackFlamerSheet, ITexture> _flamerSheets = new();
     private readonly Dictionary<PhonoJackSheet, ITexture> _playerSheets = new();
     private int[] _layerOffsetX = Array.Empty<int>();
     private int[] _layerBottom = Array.Empty<int>();
@@ -79,6 +115,21 @@ public sealed class PhonoJackDemo : IDemo
 
     public IReadOnlyList<PhonoJackBlimp> Blimps => _blimps;
 
+    /// <summary>The Flamers in update order: the stray (300,300) one, then SimpleLevelObjects.xml's.</summary>
+    public IReadOnlyList<PhonoJackFlamer> Flamers => _flamers;
+
+    /// <summary>Live fireballs.</summary>
+    public IReadOnlyList<PhonoJackProjectile> Projectiles => _projectiles;
+
+    /// <summary>Fireballs fired this step, joining <see cref="Projectiles"/> at the start of the next (screenPlatformer.cs:387-400).</summary>
+    public IReadOnlyList<PhonoJackProjectile> PendingProjectiles => _projectilesToAdd;
+
+    /// <summary>Title or level.</summary>
+    public PhonoJackScreen Screen { get; private set; }
+
+    /// <summary>Level updates run so far.</summary>
+    public int LevelUpdates => _levelUpdates;
+
     public bool WantsExit { get; private set; }
 
     public void Load(DemoContext ctx)
@@ -94,8 +145,18 @@ public sealed class PhonoJackDemo : IDemo
         _playerSheets.Clear();
         foreach (var sheet in Enum.GetValues<PhonoJackSheet>())
             _playerSheets[sheet] = ctx.Textures.Get(PhonoJackPlayer.AssetFor(sheet));
+        _logo = ctx.Textures.Get(LogoAsset);
+        _fireball = ctx.Textures.Get(PhonoJackProjectile.Asset);
+        _flamerSheets.Clear();
+        foreach (var sheet in Enum.GetValues<PhonoJackFlamerSheet>())
+            _flamerSheets[sheet] = ctx.Textures.Get(PhonoJackFlamer.AssetFor(sheet));
 
         _random = ctx.Random;
+        _sound = ctx.Sound;
+        _sound.Load(MusicName, MusicAsset, true);
+        _levelUpdates = 0;
+        _musicStarted = false;
+        Screen = PhonoJackScreen.Title; // GameDirector.cs:115-116 pushes the logo screen first
         _blimps.Clear();
         _layerOffsetX = new int[Level.Layers.Count];
         _layerBottom = new int[Level.Layers.Count];
@@ -104,12 +165,30 @@ public sealed class PhonoJackDemo : IDemo
 
         Player = new PhonoJackPlayer(Mask.Raw, Level.WorldWidth, Level.WorldHeight, Level.PlayerStartX, Level.PlayerStartY);
         SetCursor(Level.PlayerStartX, Level.PlayerStartY);
+
+        // The stray Flamer (screenPlatformer.cs:296-299), then the level's (screenPlatformer.cs:321, :497-510).
+        _flamers.Clear();
+        foreach (var (x, y) in PhonoJackLevelObjects.AllFlamerStarts())
+            _flamers.Add(new PhonoJackFlamer(Mask.Raw, Level.WorldWidth, Level.WorldHeight, x, y));
+        _projectiles.Clear();
+        _projectilesToAdd.Clear();
     }
 
     public void Update(float dt, InputFrame input)
     {
+        if (Screen == PhonoJackScreen.Title)
+        {
+            UpdateTitle(input);
+            return;
+        }
+
         // XNA's ElapsedGameTime.Milliseconds is whole ms: 16 at a fixed 60 Hz (BaseBackgroundObject.cs:126).
         int frameMs = (int)(dt * 1000f);
+
+        // screenPlatformer.cs:387-420: last step's new fireballs join, dead ones go.
+        _projectiles.AddRange(_projectilesToAdd);
+        _projectilesToAdd.Clear();
+        _projectiles.RemoveAll(p => !p.Alive);
 
         if (input.IsDown(PadButton.Back)) WantsExit = true; // screenPlatformer.cs:366
 
@@ -140,6 +219,29 @@ public sealed class PhonoJackDemo : IDemo
         AddBlimp();
         foreach (var b in _blimps) b.Update(frameMs, CentreX, CentreY, ScreenWidth, ScreenHeight);
         _blimps.RemoveAll(b => !b.IsAlive);
+
+        // Flamers after the blimp, so the blimp's roll stays the first Random call of a step.
+        foreach (var f in _flamers) f.Update(dt, CameraLeft, CameraTop, _random, _projectilesToAdd);
+        foreach (var p in _projectiles) p.Update(dt, CameraLeft, CameraTop);
+
+        // GameDirector.cs:158-166: the music starts once, when the level update count passes 100.
+        _levelUpdates++;
+        if (!_musicStarted && _levelUpdates > MusicWaitUpdates)
+        {
+            _musicStarted = true;
+            _sound.Play(MusicName);
+        }
+    }
+
+    /// <summary>
+    /// The logo screen (screenSplash.cs:14-50, class screenLogo): pad Back quits (:41); Enter, a
+    /// left click or pad Start goes to the level. Nothing else updates, and no Random is drawn.
+    /// </summary>
+    private void UpdateTitle(InputFrame input)
+    {
+        if (input.WasPressed(PadButton.Back)) WantsExit = true;
+        if (input.WasPressed(Key.Enter) || input.WasPressed(MouseButton.Left) || input.WasPressed(PadButton.Start))
+            Screen = PhonoJackScreen.Level;
     }
 
     /// <summary>Puts the cross-hair at a world point (clamped to the world) and moves the camera.</summary>
@@ -185,6 +287,15 @@ public sealed class PhonoJackDemo : IDemo
     {
         var white = Colour.White;
 
+        if (Screen == PhonoJackScreen.Title)
+        {
+            // The logo, full size at (0, 0) (screenSplash.cs:34, Sprite(0, 0, ...)).
+            d.Begin(Matrix3x2.Identity);
+            d.Sprite(_logo, Vector2.Zero, white);
+            d.End();
+            return;
+        }
+
         // Draw orders: parallax 0, blimps 1, level 2 (screenPlatformer.cs:318, :377, :306).
         d.Begin(Matrix3x2.Identity);
         DrawParallax(d, white);
@@ -192,6 +303,12 @@ public sealed class PhonoJackDemo : IDemo
         d.End();
 
         DrawLevel(d, white);
+
+        // Flamers and fireballs, draw order 3 (Flamer.xml:9, screenPlatformer.cs:393).
+        d.Begin(Matrix3x2.Identity);
+        DrawFlamers(d, white);
+        DrawProjectiles(d, white);
+        d.End();
 
         // The player, draw order 4 (PhonoJack.xml:9), after the level.
         d.Begin(Matrix3x2.Identity);
@@ -222,7 +339,45 @@ public sealed class PhonoJackDemo : IDemo
             p.Flip ? SpriteFlip.FlipHorizontally : SpriteFlip.None, 0f);
     }
 
-    public void Unload() => _blimps.Clear();
+    /// <summary>
+    /// FlamerPlatformer.cs:218-249: the state's strip and frame at the Flamer's screen point, origin
+    /// (37, 57) (:184), mirrored when facing left (:225), only while on screen (:220).
+    /// </summary>
+    private void DrawFlamers(IDraw2D d, Colour white)
+    {
+        foreach (var f in _flamers)
+        {
+            if (!f.OnScreen) continue;
+            d.Sprite(_flamerSheets[f.Sheet], new Vector2(f.WorldX - CameraLeft, f.WorldY - CameraTop),
+                new RectangleF(f.Frame * PhonoJackFlamer.FrameWidth, 0, PhonoJackFlamer.FrameWidth, PhonoJackFlamer.FrameHeight),
+                white, 0f, new Vector2(PhonoJackFlamer.OriginX, PhonoJackFlamer.OriginY), 1f,
+                f.FacingLeft ? SpriteFlip.FlipHorizontally : SpriteFlip.None, 0f);
+        }
+    }
+
+    /// <summary>
+    /// Projectile.cs:114-140: the frame at the fireball's screen point, origin (27, 12) (:101), its
+    /// rotation, mirrored when heading left (:122), only while on screen (:116).
+    /// </summary>
+    private void DrawProjectiles(IDraw2D d, Colour white)
+    {
+        foreach (var p in _projectiles)
+        {
+            if (!p.OnScreen) continue;
+            d.Sprite(_fireball, new Vector2(p.WorldX - CameraLeft, p.WorldY - CameraTop),
+                new RectangleF(p.Frame * PhonoJackProjectile.FrameWidth, 0, PhonoJackProjectile.FrameWidth, PhonoJackProjectile.FrameHeight),
+                white, p.Rotation, new Vector2(PhonoJackProjectile.OriginX, PhonoJackProjectile.OriginY), 1f,
+                p.FacingLeft ? SpriteFlip.FlipHorizontally : SpriteFlip.None, 0f);
+        }
+    }
+
+    public void Unload()
+    {
+        _blimps.Clear();
+        _flamers.Clear();
+        _projectiles.Clear();
+        _projectilesToAdd.Clear();
+    }
 
     /// <summary>
     /// ParralaxLayer.cs:299-349: each layer, each grid row, tiles from the left edge across the
