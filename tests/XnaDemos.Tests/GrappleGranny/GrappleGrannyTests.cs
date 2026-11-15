@@ -29,6 +29,9 @@ public class GrappleGrannyTests
 
         public void Step() => Demo.Update(Dt, _tracker.Step(Src, _box, Virtual));
 
+        /// <summary>One update of an arbitrary length (no float drift from summing many steps).</summary>
+        public void Step(float dt) => Demo.Update(dt, _tracker.Step(Src, _box, Virtual));
+
         public void MoveTo(float x, float y) => Src.MousePosition = new Vector2(x, y);
 
         public void Press()
@@ -137,6 +140,74 @@ public class GrappleGrannyTests
         Assert.Contains(GrappleGrannyDemo.ControlsLine, text);
         foreach (var word in new[] { "drag+release", "LMB", "RMB/G", "Space/P", "Enter" })
             Assert.Contains(word, GrappleGrannyDemo.ControlsLine);
+    }
+
+    /// <summary>Alpha of the menu's controls text and its backing rect; null when not drawn.</summary>
+    private static (byte? Text, byte? Backing) ControlsStripAlpha(GrappleGrannyDemo demo)
+    {
+        var rec = new DrawRecorder();
+        demo.Draw(rec);
+        var text = rec.Commands.OfType<TextCommand>()
+            .Where(t => t.Text == GrappleGrannyDemo.ControlsLine && t.Position == new Vector2(400, 460))
+            .Select(t => (byte?)t.Colour.A).SingleOrDefault();
+        var backing = rec.Commands.OfType<TrianglesCommand>()
+            .Where(c => c.Texture == null && c.Vertices.Length == 4 && c.Vertices[0].Position == new Vector2(0, 456)
+                        && c.Vertices[2].Position == new Vector2(800, 480))
+            .Select(c => (byte?)c.Vertices[0].Colour.A).SingleOrDefault();
+        return (text, backing);
+    }
+
+    [Fact]
+    public void MenuControlsStripFadesOutAfterTenSeconds()
+    {
+        Assert.Equal(10f, GrappleGrannyDemo.ControlsStripShowSeconds);
+        Assert.Equal(1f, GrappleGrannyDemo.ControlsStripFadeSeconds);
+
+        var d = new Driver();
+        d.MoveTo(400, 240);
+        d.Press();                               // splash -> menu; the menu timer starts at 0
+        Assert.Equal(ProgramState.Menu, d.Demo.ProgramState);
+        Assert.Equal(((byte?)255, (byte?)160), ControlsStripAlpha(d.Demo));
+
+        d.Release();                             // 1/30 s
+        Assert.Equal(((byte?)255, (byte?)160), ControlsStripAlpha(d.Demo));
+
+        d.Step(9.9f - Dt);                       // 9.9 s
+        Assert.Equal(((byte?)255, (byte?)160), ControlsStripAlpha(d.Demo));
+
+        d.Step(0.6f);                            // 10.5 s: half way through the fade
+        var half = ControlsStripAlpha(d.Demo);
+        Assert.InRange(half.Text!.Value, (byte)125, (byte)130);    // 255 / 2 = 127.5
+        Assert.InRange(half.Backing!.Value, (byte)78, (byte)82);   // 160 / 2 = 80
+
+        d.Step(0.6f);                            // 11.1 s: gone, the menu art is untouched
+        Assert.Equal(((byte?)null, (byte?)null), ControlsStripAlpha(d.Demo));
+        Assert.Equal(ProgramState.Menu, d.Demo.ProgramState);
+    }
+
+    [Fact]
+    public void MenuControlsStripShowsAgainAfterTheGame()
+    {
+        var d = new Driver();
+        d.Click(400, 240);
+        d.Step(20f);
+        Assert.Equal(ProgramState.Menu, d.Demo.ProgramState);
+        Assert.Equal(((byte?)null, (byte?)null), ControlsStripAlpha(d.Demo));
+
+        d.Click(660, 270);                       // PLAY
+        Assert.Equal(ProgramState.Game, d.Demo.ProgramState);
+        d.Demo.PlaceGranny(d.Demo.Levels.Length - 1, new Vector2(400, 100));
+        d.Demo.Granny!.ReachedEndOfLevel = true;
+        d.Step();
+        Assert.Equal(GameState.LevelComplete, d.Demo.GameState);
+        d.Click(400, 240);                       // last level done -> end screen
+        Assert.Equal(ProgramState.EndGame, d.Demo.ProgramState);
+        d.Click(400, 240);                       // end screen -> splash
+        Assert.Equal(ProgramState.Splash, d.Demo.ProgramState);
+        d.Click(400, 240);                       // splash -> menu
+        Assert.Equal(ProgramState.Menu, d.Demo.ProgramState);
+
+        Assert.Equal(((byte?)255, (byte?)160), ControlsStripAlpha(d.Demo));
     }
 
     [Fact]

@@ -59,6 +59,12 @@ public sealed class GrappleGrannyDemo : IDemo
     public const string ControlsLine =
         "Mouse: drag+release launch, hold LMB grapple, RMB/G glider, Space/P parachute, Enter/click continue";
 
+    /// <summary>The controls strip shows at full alpha for this long after entering the menu.</summary>
+    public const float ControlsStripShowSeconds = 10f;
+
+    /// <summary>Then fades linearly to nothing over this long, uncovering the menu art's small print.</summary>
+    public const float ControlsStripFadeSeconds = 1f;
+
     /// <summary>Touch pads drawn at alpha 0.25 (legacy Game1.cs:74,201).</summary>
     private const float TouchPadAlpha = 0.25f;
 
@@ -81,6 +87,7 @@ public sealed class GrappleGrannyDemo : IDemo
     private ITexture? _padFreefall, _padGrapple, _padGlideAndChute;
 
     private int _splashScreenCount;
+    private float _menuSeconds;
     private bool _levelJustStarted;
     private bool _launcherPressed;
     private Vector2 _launcherInitialPosition;
@@ -133,6 +140,7 @@ public sealed class GrappleGrannyDemo : IDemo
         CurrentLevel = 0;
         Granny = null;
         _splashScreenCount = 0;
+        _menuSeconds = 0f;
     }
 
     /// <summary>
@@ -165,12 +173,15 @@ public sealed class GrappleGrannyDemo : IDemo
                 if (_splashScreenCount > SplashScreenTime) cont = true;
                 if (cont)
                 {
+                    // The only way into the menu: Load, the end screen and the game all pass through the splash.
                     ProgramState = ProgramState.Menu;
                     _splashScreenCount = 0;
+                    _menuSeconds = 0f;
                 }
                 break;
             }
             case ProgramState.Menu:
+                _menuSeconds += dt;
                 if (input.WasPressed(MouseButton.Left))
                 {
                     var m = input.MousePosition;
@@ -488,10 +499,19 @@ public sealed class GrappleGrannyDemo : IDemo
                 d.Sprite(_splash!, Vector2.Zero, Colour.White);
                 break;
             case ProgramState.Menu:
+            {
                 d.Sprite(_menu!, Vector2.Zero, Colour.White);
-                d.Rect(new RectangleF(0, 456, 800, 24), new Colour(0, 0, 0, 160));
-                d.Text(ControlsLine, new Vector2(400, 460), Colour.White, 15f, TextAlign.Centre);
+                // Full for ControlsStripShowSeconds, then a linear fade over ControlsStripFadeSeconds.
+                float fade = 1f - (_menuSeconds - ControlsStripShowSeconds) / ControlsStripFadeSeconds;
+                fade = Math.Clamp(fade, 0f, 1f);
+                if (fade > 0f)
+                {
+                    d.Rect(new RectangleF(0, 456, 800, 24), new Colour(0, 0, 0, (byte)(160 * fade)));
+                    d.Text(ControlsLine, new Vector2(400, 460), new Colour(255, 255, 255, (byte)(255 * fade)),
+                        15f, TextAlign.Centre);
+                }
                 break;
+            }
             case ProgramState.Game:
                 if (inGame) DrawGameOverlay(d);
                 break;
