@@ -315,6 +315,14 @@ public sealed class CarModel
     public Vector2 CentreImpulse { get; private set; }
     /// <summary>Steering angle of the front wheels, rad (positive = right). Car.cs:576.</summary>
     public float SteerAngle => _steer * SteerMaxAngle;
+    /// <summary>Throttle 0..1 after the last step (f_THROTTLE). Car.cs:45.</summary>
+    public float Throttle => _throttle;
+    /// <summary>Brake 0..1 after the last step (f_BRAKE). Car.cs:44.</summary>
+    public float Brake => _brake;
+    /// <summary>Clutch 0..1 after the last step, 1 = engaged (f_CLUTCH). Car.cs:43.</summary>
+    public float Clutch => _clutch;
+    /// <summary>Steering -1..1 after the last step (f_STEER). Car.cs:42.</summary>
+    public float Steer => _steer;
 
     /// <summary>InitialiseCar, Car.cs:333-391.</summary>
     public CarModel()

@@ -140,11 +140,16 @@ public class CarHandlingDemoTests
         var tris = rec.Commands.OfType<TrianglesCommand>().ToList();
         Assert.NotEmpty(tris);
         var names = tris.Where(t => t.Texture != null).Select(t => t.Texture!.Name).ToList();
+        // Each wheel draws its load circle first (Game1.cs:543-560), then the HUD panel
+        // (Game1.cs:687-690); no shift light without a gear press.
         Assert.Equal(new[]
         {
             "CarPhysicsFarseer/track_texture_texture", "CarPhysicsFarseer/F1_90x240",
-            "CarPhysicsFarseer/BlackWheel", "CarPhysicsFarseer/BlackWheel",
-            "CarPhysicsFarseer/BlackWheel", "CarPhysicsFarseer/BlackWheel",
+            "CarPhysicsFarseer/circle", "CarPhysicsFarseer/BlackWheel",
+            "CarPhysicsFarseer/circle", "CarPhysicsFarseer/BlackWheel",
+            "CarPhysicsFarseer/circle", "CarPhysicsFarseer/BlackWheel",
+            "CarPhysicsFarseer/circle", "CarPhysicsFarseer/BlackWheel",
+            "CarPhysicsFarseer/HUD_flat",
         }, names);
         Assert.True(rig.Demo.World!.Model.SteerAngle < 0f);
     }

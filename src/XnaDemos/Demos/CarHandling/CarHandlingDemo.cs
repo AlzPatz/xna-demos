@@ -11,17 +11,24 @@ namespace XnaDemos.Demos.CarHandling;
 /// for one player around <see cref="CarWorld"/> (the Box2D.NET world) and 1/3's <see cref="CarModel"/>.
 ///
 /// Port notes:
-/// - Not in this ticket's scope: the wheel load circles (Game1.cs:543-556 and the like), the wheel
-///   spin dots (Game1.cs:561-570 and the like), the player and diagnostics HUDs (Game1.cs:687-692)
-///   and the engine sound (Game1.cs:215-222, 311-313).
+/// - Ported: the player HUD (<see cref="CarHud"/>, Game1.cs:687-690), the wheel load circles
+///   (Game1.cs:543-556 and the like) and the looped engine sound (<see cref="EngineSound"/>,
+///   Game1.cs:215-222, 308-314).
+/// - The wheel load circles were always on (b_draw_wheel_load_circles = true, Game1.cs:46) with no
+///   key; here F2 toggles them, on by default. The original multiplied the circle scale by f_zoom
+///   (Game1.cs:546); the camera transform applies the zoom here, so that factor is dropped.
+/// - Not ported: the diagnostics HUD (obj_CarDiagnosticsHUD.cs draws nothing, its body is
+///   commented out at lines 32-44, and Game1.cs:691 calls it); the wheel load text (off,
+///   b_draw_wheel_load_text = false, Game1.cs:47); the wheel spin dots (Game1.cs:561-570 and the
+///   like).
 /// - Dropped: the pad Back button quitting (Game1.cs:499); the shell owns exit.
 /// - The original's keyboard had no controls (pad only). Keys are added as the ticket lists; the
 ///   framework has no plus or minus key, so Z zooms in and X zooms out (stand-ins for +/-).
 /// - The D-pad pans the focus by 10 px (Game1.cs:476-483), but the camera then follows the car in
 ///   the same update (Game1.cs:316, 344), so with one player the pan has no lasting effect, as in
 ///   the original.
-/// - The gearbox is the model's default Automatic (Car.cs:25), so E/Q and pad B/A change nothing,
-///   as in the original.
+/// - The gearbox is the model's default Automatic (Car.cs:25), so E/Q and pad B/A change no gear,
+///   as in the original; they still flash the HUD shift light (obj_CarHUD.cs:57-82).
 /// </summary>
 [Demo("car-handling", "Car Handling", DemoSections.Demos, 60, 2012,
       "Top-down F1 car with tyre physics on a walled race track", 1600, 900, 60)]
@@ -51,12 +58,30 @@ public sealed class CarHandlingDemo : IDemo
     /// <summary>BlackWheel source rectangle (0, 0, 33, 19). Game1.cs:560.</summary>
     public static readonly RectangleF WheelSource = new(0, 0, 33, 19);
 
+    /// <summary>circle source rectangle (0, 0, 50, 50). Game1.cs:549.</summary>
+    public static readonly RectangleF CircleSource = new(0, 0, 50, 50);
+    /// <summary>circle origin (25, 25). Game1.cs:549.</summary>
+    public static readonly Vector2 CircleOrigin = new(25, 25);
+    /// <summary>Wheel load drawn as a circle of scale 1, N (f_100pc_max_load). Game1.cs:527.</summary>
+    public const float FullScaleWheelLoad = 6000.0f;
+
     internal const Key ZoomInKey = Key.Z;
     internal const Key ZoomOutKey = Key.X;
+    /// <summary>Toggles the wheel load circles (the original had no key).</summary>
+    internal const Key DiagnosticsKey = Key.F2;
 
     private ITexture _track = null!;
     private ITexture _car = null!;
     private ITexture _wheel = null!;
+    private ITexture _circle = null!;
+    private ITexture _hudPanel = null!;
+    private ITexture _shiftUp = null!;
+    private ITexture _shiftDown = null!;
+    private ISound? _sound;
+
+    internal CarHud Hud { get; } = new();
+    /// <summary>Wheel load circles on (b_draw_wheel_load_circles = true). Game1.cs:46.</summary>
+    internal bool DiagnosticsVisible { get; private set; } = true;
 
     internal CarWorld? World { get; private set; }
     internal float Zoom { get; private set; } = InitialZoom;
@@ -71,6 +96,10 @@ public sealed class CarHandlingDemo : IDemo
         _track = ctx.Textures.Get("CarPhysicsFarseer/track_texture_texture");
         _car = ctx.Textures.Get("CarPhysicsFarseer/F1_90x240");
         _wheel = ctx.Textures.Get("CarPhysicsFarseer/BlackWheel");
+        _hudPanel = ctx.Textures.Get("CarPhysicsFarseer/HUD_flat");     // Game1.cs:126
+        _circle = ctx.Textures.Get("CarPhysicsFarseer/circle");         // Game1.cs:135
+        _shiftDown = ctx.Textures.Get("CarPhysicsFarseer/Shift_Down");  // Game1.cs:163
+        _shiftUp = ctx.Textures.Get("CarPhysicsFarseer/Shift_Up");      // Game1.cs:164
 
         // Game1.cs:225-229
         var mask = new TrackMask(ctx.Images.LoadPixels("CarPhysicsFarseer/track_texture_flat"));
@@ -84,13 +113,24 @@ public sealed class CarHandlingDemo : IDemo
         Zoom = InitialZoom;          // Game1.cs:53
         Focus = World.PositionPixels; // Game1.cs:344
         LastInput = default;
+        Hud.Reset();
+        DiagnosticsVisible = true;   // Game1.cs:46
+
+        // Game1.cs:215-221: looped, Pitch -1 (ratio 0.5 at the starting 1000 rpm), playing.
+        _sound = ctx.Sound;
+        _sound.Load(EngineSound.Name, EngineSound.AssetPath, true);
+        _sound.SetPitch(EngineSound.Name, EngineSound.PitchRatio(CarModel.EngineRpmStart));
+        _sound.Play(EngineSound.Name);
     }
 
     public void Update(float dt, InputFrame input)
     {
         if (World == null) return;
 
+        if (input.WasPressed(DiagnosticsKey)) DiagnosticsVisible = !DiagnosticsVisible;
+
         LastInput = ReadInput(input); // Game1.cs:455-471
+        Hud.Step(LastInput.ShiftUp, LastInput.ShiftDown); // obj_CarHUD.cs:57-82 (b_JustChangedUp/Down)
 
         // Game1.cs:476-483
         Vector2 focus = Focus;
@@ -115,6 +155,8 @@ public sealed class CarHandlingDemo : IDemo
         Zoom = zoom;
 
         World.Step(dt, LastInput); // Game1.cs:301-310
+
+        _sound?.SetPitch(EngineSound.Name, EngineSound.PitchRatio(World.Model.Rpm)); // Game1.cs:311-313
 
         Focus = World.PositionPixels; // UpdateCameraView, Game1.cs:316, 344
     }
@@ -187,15 +229,34 @@ public sealed class CarHandlingDemo : IDemo
         {
             Vector2 offset = CarFrame.Rotate(TrackMask.WheelOffsetsTrackPixels[w], rotation); // Game1.cs:538-539
             float wheelRotation = w < 2 ? rotation + steer : rotation;
+
+            // Wheel load circle under the wheel, red for a positive load, blue (mirrored scale) for a
+            // negative one. Game1.cs:543-556 (and 581-594, 616-629, 652-665).
+            if (DiagnosticsVisible)
+            {
+                float scale = World.Model.WheelLoad[w] / FullScaleWheelLoad; // Game1.cs:545
+                if (scale >= 0.0f)
+                    d.Sprite(_circle, carPx + offset, CircleSource, Colour.Red, 0.0f, CircleOrigin, scale, SpriteFlip.None, 1f);
+                else
+                    d.Sprite(_circle, carPx + offset, CircleSource, Colour.Blue, 0.0f, CircleOrigin, -scale, SpriteFlip.None, 1f);
+            }
+
             d.Sprite(_wheel, carPx + offset, WheelSource, Colour.White, wheelRotation, wheelOrigin,
                 CarModel.CarTextureScale, SpriteFlip.None, 1f);
         }
 
         d.End();
+
+        // Player HUD in screen space. Game1.cs:687-692
+        d.Begin(Matrix3x2.Identity);
+        Hud.Draw(d, _hudPanel, _shiftUp, _shiftDown, World.Model);
+        d.End();
     }
 
     public void Unload()
     {
+        _sound?.Stop(EngineSound.Name); // the original never stops it; the shell needs it stopped on exit
+        _sound = null;
         World?.Dispose();
         World = null;
     }
