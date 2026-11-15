@@ -26,7 +26,7 @@ public static class DemoSections
 {
     public const string Demos = "Demos";
     public const string Toys = "Toys";
-    public const string DansCorner = "Dan's corner";
+    public const string DansCorner = "Dan's early member berries";
 
     public static readonly IReadOnlyList<string> All = new[] { Demos, Toys, DansCorner };
 
@@ -86,7 +86,7 @@ public static class DemoRegistry
     /// <summary>
     /// Every non-abstract <see cref="IDemo"/> class in <paramref name="assembly"/> with a
     /// <see cref="DemoAttribute"/> and a public parameterless constructor, ordered by section
-    /// (Demos, Toys, Dan's corner), then order, then id.
+    /// (Demos, Toys, Dan's early member berries), then order, then id.
     /// </summary>
     public static IReadOnlyList<DemoInfo> Discover(Assembly assembly)
     {

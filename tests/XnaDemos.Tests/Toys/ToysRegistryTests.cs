@@ -1,4 +1,3 @@
-using XnaDemos.Demos.Toys.DemoDash;
 using XnaDemos.Demos.Toys.Ripple;
 using XnaDemos.Demos.Toys.VerletRope;
 using XnaDemos.Framework;
@@ -10,7 +9,6 @@ public class ToysRegistryTests
     [Theory]
     [InlineData("verlet-rope", typeof(VerletRopeDemo), 10, 2011, 480, 800, 30)]
     [InlineData("ripple", typeof(RippleDemo), 20, 2011, 800, 480, 30)]
-    [InlineData("demo-dash", typeof(DemoDashDemo), 30, 2010, 800, 600, 60)]
     public void ToyIsDiscoveredWithItsSizeAndRate(string id, Type type, int order, int year, int w, int h, int hz)
     {
         var demos = DemoRegistry.Discover(typeof(VerletRopeDemo).Assembly);
@@ -34,7 +32,8 @@ public class ToysRegistryTests
             .Where(d => d.Attribute.Section == DemoSections.Toys)
             .Select(d => d.Id)
             .ToList();
-        Assert.Equal(new[] { "verlet-rope", "ripple", "demo-dash" }, ids.Where(i => i is "verlet-rope" or "ripple" or "demo-dash"));
+        Assert.Equal(new[] { "verlet-rope", "ripple" }, ids.Where(i => i is "verlet-rope" or "ripple"));
+        Assert.DoesNotContain("demo-dash", ids);
     }
 
     [Fact]
@@ -42,7 +41,7 @@ public class ToysRegistryTests
     {
         var dir = Path.Combine(HostBoundaryTests.RepoRoot(), "src", "XnaDemos", "Demos", "Toys");
         var files = Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories).ToList();
-        Assert.True(files.Count >= 6, $"Expected the six toy sources under {dir}, found {files.Count}");
+        Assert.True(files.Count >= 4, $"Expected the four toy sources under {dir}, found {files.Count}");
         // The library name is split so this file does not itself contain the patterns it bans.
         const string lib = "Yak" + "2D";
         foreach (var f in files)

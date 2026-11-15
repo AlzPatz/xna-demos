@@ -4,8 +4,8 @@ namespace XnaDemos.Tests;
 
 /// <summary>
 /// Only src/XnaDemos/Host/ and src/XnaDemos/Program.cs may use the graphics or audio library's
-/// namespaces. Matches using directives and qualified names, not the bare word in prose (the About
-/// page says it was ported to Yak2D).
+/// namespaces. Matches using directives and qualified names, not the bare word in prose (a comment
+/// may say it was ported to Yak2D).
 /// </summary>
 public class HostBoundaryTests
 {
@@ -58,7 +58,7 @@ public class HostBoundaryTests
         // Guards against the scan silently finding nothing (wrong root, wrong glob).
         var files = SourceFiles(RepoRoot());
         Assert.Contains("src/XnaDemos/Framework/DrawRecorder.cs", files);
-        Assert.Contains("src/XnaDemos/Demos/About/AboutDemo.cs", files);
+        Assert.Contains("src/XnaDemos/Demos/Shmup/ShmupDemo.cs", files);
         Assert.Contains("src/XnaDemos/Host/YakHost.cs", files);
     }
 

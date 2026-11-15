@@ -78,8 +78,8 @@ public class ShmupDemoTests
         Assert.All(info.Attribute.Blurb, c => Assert.InRange(c, ' ', '~'));
 
         var toys = demos.Where(d => d.Attribute.Section == DemoSections.Toys).Select(d => d.Id).ToList();
-        Assert.True(toys.IndexOf("demo-dash") >= 0 && toys.IndexOf("shmup") > toys.IndexOf("demo-dash"),
-            "shmup is listed after demo-dash: " + string.Join(", ", toys));
+        Assert.True(toys.IndexOf("ripple") >= 0 && toys.IndexOf("shmup") > toys.IndexOf("ripple"),
+            "shmup is listed after ripple: " + string.Join(", ", toys));
     }
 
     [Fact]

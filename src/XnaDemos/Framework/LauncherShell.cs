@@ -22,7 +22,6 @@ public sealed class LauncherShell
     public const int MenuHeight = 720;
     public const int MenuStepHz = 60;
     public const string MenuTitle = "XNA Demos 2009-12";
-    public const string DansCornerLine = "Made for and with Dan";
 
     // Menu layout, in 1280x720 virtual pixels.
     public const float RowLeft = 80f;
@@ -31,7 +30,6 @@ public sealed class LauncherShell
     private const float TitleY = 24f;
     private const float FirstSectionY = 100f;
     private const float HeadingHeight = 36f;
-    private const float SubLineHeight = 26f;
     private const float SectionGap = 14f;
 
     private static readonly Colour Background = Colour.FromBytes(16, 20, 32);
@@ -216,11 +214,6 @@ public sealed class LauncherShell
         {
             lines.Add((section, new Vector2(RowLeft, y), 26f, HeadingColour));
             y += HeadingHeight;
-            if (section == DemoSections.DansCorner)
-            {
-                lines.Add((DansCornerLine, new Vector2(RowLeft + 20f, y), 18f, Dim));
-                y += SubLineHeight;
-            }
 
             bool any = false;
             for (int i = 0; i < entries.Count; i++)

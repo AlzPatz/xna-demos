@@ -188,9 +188,10 @@ public class LauncherShellTests
 
         var texts = rec.Commands.OfType<TextCommand>().Select(t => t.Text).ToList();
         Assert.Contains("XNA Demos 2009-12", texts);
-        int demos = texts.IndexOf("Demos"), toys = texts.IndexOf("Toys"), dan = texts.IndexOf("Dan's corner");
+        int demos = texts.IndexOf("Demos"), toys = texts.IndexOf("Toys"), dan = texts.IndexOf("Dan's early member berries");
         Assert.True(demos >= 0 && demos < toys && toys < dan, string.Join(" | ", texts));
-        Assert.Contains("Made for and with Dan", texts);
+        Assert.DoesNotContain(texts, t => t.Contains("made for and with Dan", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(texts, t => t.Contains("Dan's corner", StringComparison.OrdinalIgnoreCase));
         Assert.Contains("Main Demo", texts);
         Assert.Contains("2011", texts);
         Assert.Contains("caf? blurb", texts);

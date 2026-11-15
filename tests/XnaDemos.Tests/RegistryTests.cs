@@ -1,4 +1,3 @@
-using XnaDemos.Demos.About;
 using XnaDemos.Framework;
 
 namespace XnaDemos.Tests;
@@ -12,7 +11,7 @@ public abstract class RegistryFakeBase : IDemo
     public void Unload() { }
 }
 
-// Test-assembly fakes sit in Toys and Dan's corner so About stays last in Demos.
+// Test-assembly fakes sit in Toys and Dan's early member berries.
 [Demo("test-toy-b", "Test Toy B", DemoSections.Toys, 2, 2010, "second toy", 800, 480, 60)]
 public sealed class RegistryFakeToyB : RegistryFakeBase { }
 
@@ -32,23 +31,13 @@ public abstract class RegistryFakeAbstract : RegistryFakeBase { }
 public class RegistryTests
 {
     [Fact]
-    public void AboutIsDiscoveredInTheApp()
+    public void AppListsTwelveDemosWithoutAboutOrDemoDash()
     {
-        var demos = DemoRegistry.Discover(typeof(AboutDemo).Assembly);
-        var about = Assert.Single(demos, d => d.Id == "about");
-        Assert.Equal(typeof(AboutDemo), about.Type);
-        Assert.Equal(DemoSections.Demos, about.Attribute.Section);
-        Assert.Equal(1280, about.Attribute.Width);
-        Assert.Equal(720, about.Attribute.Height);
-        Assert.Equal(60, about.Attribute.StepHz);
-    }
-
-    [Fact]
-    public void AboutIsLastInDemos()
-    {
-        var demos = DemoRegistry.Discover(typeof(AboutDemo).Assembly);
-        var inDemos = demos.Where(d => d.Attribute.Section == DemoSections.Demos).ToList();
-        Assert.Equal("about", inDemos[^1].Id);
+        // What --list prints: About and DEMO Dash are legacy only and not in the launcher.
+        var ids = DemoRegistry.Discover(typeof(LauncherShell).Assembly).Select(d => d.Id).ToList();
+        Assert.Equal(12, ids.Count);
+        Assert.DoesNotContain("about", ids);
+        Assert.DoesNotContain("demo-dash", ids);
     }
 
     [Fact]
@@ -75,7 +64,7 @@ public class RegistryTests
             .Where(d => d.Id.StartsWith("test-", StringComparison.Ordinal))
             .Select(d => d.Id)
             .ToList();
-        // Declared B, Dan, A: Toys (order 1, 2) come before Dan's corner.
+        // Declared B, Dan, A: Toys (order 1, 2) come before Dan's early member berries.
         Assert.Equal(new[] { "test-toy-a", "test-toy-b", "test-dan" }, ids);
     }
 
@@ -90,6 +79,6 @@ public class RegistryTests
     [Fact]
     public void SectionOrderIsDemosToysDansCorner()
     {
-        Assert.Equal(new[] { "Demos", "Toys", "Dan's corner" }, DemoSections.All.ToArray());
+        Assert.Equal(new[] { "Demos", "Toys", "Dan's early member berries" }, DemoSections.All.ToArray());
     }
 }

@@ -59,7 +59,7 @@ public class DansCardGamesDemoTests
         var info = Assert.Single(demos, d => d.Id == "dans-card-games");
         Assert.Equal(typeof(DansCardGamesDemo), info.Type);
         Assert.Equal(DemoSections.DansCorner, info.Attribute.Section);
-        Assert.Equal("Dan's corner", info.Attribute.Section);
+        Assert.Equal("Dan's early member berries", info.Attribute.Section);
         Assert.Equal(10, info.Attribute.Order);
         Assert.Equal(2010, info.Attribute.Year);
         Assert.Equal(800, info.Attribute.Width);
