@@ -14,6 +14,7 @@ public class PhonoJackDemoTests
     private const string Sky = "PhonoJack/level/L1-BG2";
     private const string Blimp = "PhonoJack/level/Dstrip1";
     private const string Cursor = "PhonoJack/fx/target";
+    private const string PlayerSprites = "PhonoJack/sprites/phonojack/";
 
     private sealed class Rig
     {
@@ -111,6 +112,7 @@ public class PhonoJackDemoTests
     public void ArrowsAndWasdMoveTheCursor5PxPerStep(Key key, float dx, float dy)
     {
         var rig = new Rig();
+        rig.Demo.DebugCursor = true;
         rig.Source.Keys.Add(key);
         rig.Steps(10);
         Assert.Equal(400f + 10 * dx, rig.Demo.CursorX);
@@ -121,6 +123,7 @@ public class PhonoJackDemoTests
     public void CameraFollowsTheCursorAndClampsHalfAScreenInsideTheWorld()
     {
         var rig = new Rig();
+        rig.Demo.DebugCursor = true;
         rig.Source.Keys.Add(Key.Right);
         rig.Steps(200); // x 400 -> 1400
         Assert.Equal(1400f, rig.Demo.CursorX);
@@ -203,6 +206,7 @@ public class PhonoJackDemoTests
     public void MovingTheCameraByDxMovesEachLayerByDxTimesItsFactor()
     {
         var rig = new Rig();
+        rig.Demo.DebugCursor = true;
         rig.Demo.SetCursor(2000, 700);
         var x0 = rig.Demo.LayerOffsetX.ToArray();
         int left0 = rig.Demo.CameraLeft;
@@ -226,6 +230,7 @@ public class PhonoJackDemoTests
     public void MovingTheCameraByDyMovesEachLayerBottomByMinusDyTimesItsFactor()
     {
         var rig = new Rig();
+        rig.Demo.DebugCursor = true;
         rig.Demo.SetCursor(2000, 600);
         var b0 = rig.Demo.LayerBottomEdge.ToArray();
         int bottom0 = rig.Demo.CameraBottom;
@@ -331,6 +336,7 @@ public class PhonoJackDemoTests
     public void BlimpScreenPositionScrollsAt035OfTheCamera()
     {
         var rig = new Rig(new StubRandom(always: false));
+        rig.Demo.DebugCursor = true;
         rig.Demo.SetCursor(3640, 400); // camera left 3000
         Assert.Equal(3000, rig.Demo.CameraLeft);
         rig.Steps(1);
@@ -346,10 +352,11 @@ public class PhonoJackDemoTests
         Assert.Equal(b.ScreenY - 30, q.Vertices[0].Position.Y, 3);
         Assert.Equal(120f / 1560f, q.Vertices[1].Uv.X, 5);
 
-        // Draw order: parallax, blimps, level, cross-hair (screenPlatformer.cs:306, :318, :377).
+        // Draw order: parallax, blimps, level, player, cross-hair (screenPlatformer.cs:306, :318, :377; PhonoJack.xml:9).
         var names = rec.Commands.OfType<TrianglesCommand>().Select(c => c.Texture?.Name).ToList();
         int sky = names.IndexOf(Sky), blimp = names.IndexOf(Blimp), tiles = names.IndexOf(Tiles), cursor = names.IndexOf(Cursor);
-        Assert.True(sky >= 0 && sky < blimp && blimp < tiles && tiles < cursor, string.Join(",", names));
+        int player = names.FindIndex(n => n != null && n.StartsWith(PlayerSprites, StringComparison.Ordinal));
+        Assert.True(sky >= 0 && sky < blimp && blimp < tiles && tiles < player && player < cursor, string.Join(",", names));
         Assert.Equal(names.Count - 1, cursor);
     }
 
@@ -366,6 +373,7 @@ public class PhonoJackDemoTests
     public void CrossHairIsCentredOnTheCursor()
     {
         var rig = new Rig();
+        rig.Demo.DebugCursor = true;
         rig.Demo.SetCursor(2000, 800); // camera (1360, 440): cursor on screen at (640, 360)
         var q = Assert.Single(Quads(rig.Draw(), Cursor));
         Assert.Equal(new Vector2(590, 310), q.Vertices[0].Position);
