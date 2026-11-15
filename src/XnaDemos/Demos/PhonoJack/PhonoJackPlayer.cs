@@ -174,6 +174,15 @@ public sealed class PhonoJackPlayer
     internal void SetPosition(float x, float y) { _worldX = x; _worldY = y; }
 
     /// <summary>The strip Draw uses for the current state (PhonoJackPlatformer.cs:306-423).</summary>
+    /// <remarks>
+    /// Ground flicker: on a flat floor the 16.67 ms gravity step leaves Grounded false for one update
+    /// about every 34. No extra debounce or deeper probe was added, because the sheet already ignores
+    /// it: it follows <see cref="State"/>, and an airborne player only becomes Jumping after
+    /// FramesToConfirmJumpAnimation (20) airborne updates in a row (UpdateAnimation, :481-491), or on
+    /// a jump press. One airborne update leaves the Walk/Run/Stand sheet as it was. That is the
+    /// smallest fix (none) and keeps the physics unchanged. PhonoJackPlayerTests
+    /// RunningOnAFlatFloorFor600UpdatesNeverDrawsTheJumpSheet covers it.
+    /// </remarks>
     public PhonoJackSheet Sheet => _state switch
     {
         PhonoJackPlayerState.Walking => _skidding ? PhonoJackSheet.Skid : PhonoJackSheet.Walk,   // :319-341

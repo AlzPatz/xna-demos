@@ -27,15 +27,18 @@ public readonly record struct PhonoJackPlayerInput(
     bool FastPressed,
     bool FastReleased)
 {
-    /// <summary>Jump keys: the ticket's Space/Z/Up plus the original's X (PhonoJackPlatformer.cs:758).</summary>
-    private static readonly Key[] JumpKeys = { Key.Space, Key.Z, Key.Up, Key.X };
-    /// <summary>Jump buttons: the ticket's pad A plus the original's pad B (PhonoJackPlatformer.cs:758).</summary>
+    /// <summary>
+    /// Jump keys: Space/Z/Up. The original's jump key X (PhonoJackPlatformer.cs:758) now drives the
+    /// fast acceleration instead (see <see cref="FastKeys"/>).
+    /// </summary>
+    private static readonly Key[] JumpKeys = { Key.Space, Key.Z, Key.Up };
+    /// <summary>Jump buttons: pad A plus the original's pad B (PhonoJackPlatformer.cs:758).</summary>
     private static readonly PadButton[] JumpButtons = { PadButton.A, PadButton.B };
     /// <summary>
-    /// Fast acceleration. The original used Z / pad A (PhonoJackPlatformer.cs:829-831), which the
-    /// ticket gives to jump, so it moves to Shift / pad X (an assumption, raised at the gate).
+    /// Fast acceleration. The original used Z / pad A (PhonoJackPlatformer.cs:829-831, which name no
+    /// other binding); those jump here, so it moves to Left Shift (Right Shift too) / X and pad X.
     /// </summary>
-    private static readonly Key[] FastKeys = { Key.LeftShift, Key.RightShift };
+    private static readonly Key[] FastKeys = { Key.LeftShift, Key.RightShift, Key.X };
     private static readonly PadButton[] FastButtons = { PadButton.X };
 
     /// <summary>

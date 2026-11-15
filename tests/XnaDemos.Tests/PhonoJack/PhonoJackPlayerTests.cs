@@ -212,6 +212,59 @@ public class PhonoJackPlayerTests
     }
 
     /// <summary>
+    /// Holds right on the settled floor, with or without the fast button, until max speed. Checks
+    /// every step against the original's rule: on the ground xaccelerationhigh (or low), plus
+    /// xdeceleration from rest (PhonoJackPlatformer.cs:655-703); xaccelerationair on the floor's
+    /// single airborne updates (:711). boolhighacc is set at the end of ProcessInput (:829-831), so the
+    /// first fast update still uses the low rate.
+    /// </summary>
+    private static int StepsToMaxSpeed(bool fast)
+    {
+        var p = OnFloor();
+        SettleForPress(p);
+        var input = new PhonoJackPlayerInput { Right = true, FastDown = fast };
+        for (int n = 1; n <= 1000; n++)
+        {
+            float before = p.XSpeed;
+            p.Update(Dt, n == 1 ? input with { FastPressed = fast } : input);
+            float acc = fast && n > 1 ? High : Low;
+            float inc = p.Grounded ? (before > 0 ? Ft * acc : Ft * (acc + Decel)) : Ft * Air;
+            if (n == 1) Assert.True(p.Grounded, "first push should be on the ground");
+            Assert.Equal(Math.Min(before + inc, MaxX), p.XSpeed, 5);
+            if (p.XSpeed >= MaxX) return n;
+        }
+        Assert.Fail("max speed not reached");
+        return -1;
+    }
+
+    [Fact]
+    public void HoldingFastReachesMaxSpeedSoonerWithTheOriginalsHighAcceleration()
+    {
+        int slow = StepsToMaxSpeed(fast: false);
+        int fast = StepsToMaxSpeed(fast: true);
+        Assert.True(fast < slow, $"fast {fast} steps, normal {slow}");
+    }
+
+    [Fact]
+    public void RunningOnAFlatFloorFor600UpdatesNeverDrawsTheJumpSheet()
+    {
+        var p = OnFloor();
+        int airborne = 0;
+        for (int n = 1; n <= 600; n++)
+        {
+            p.Update(Dt, RightHeld);
+            if (n > 1 && !p.Grounded) airborne++; // update 1 is the spawn's own first fall
+            Assert.NotEqual(PhonoJackSheet.Jump, p.Sheet);
+            Assert.NotEqual(PhonoJackSheet.Slide, p.Sheet);
+            Assert.NotEqual(PhonoJackPlayerState.Jumping, p.State);
+        }
+        Assert.True(p.XSpeed >= MaxX, $"xspeed {p.XSpeed}");
+        Assert.Equal(PhonoJackSheet.Run, p.Sheet);
+        // The run must have hit the one-update airborne case the sheet has to ignore.
+        Assert.True(airborne > 0, "never airborne: the flicker case was not exercised");
+    }
+
+    /// <summary>
     /// The jump as the original integrates it after the press update: gravity, move, then (held) the
     /// boost from the update that confirms the jump (10th airborne update, PhonoJackPlatformer.cs:477-478,
     /// :753, :807-819), adding (int)frametime to a timer until it reaches 250 ms. Returns the lowest y.

@@ -27,8 +27,8 @@ public enum PhonoJackScreen
 /// click or pad Start (the front end's advance button, ScreenSplash.cs:29) starts the level.
 ///
 /// Controls: Enter, click or pad Start on the title starts the level. In the level: arrows / A-D /
-/// D-pad / left stick run; Space, Z, Up, X or pad A / B jump (hold for a higher jump, press beside a
-/// green wall to jump off it); Shift or pad X runs with the fast acceleration. F1 toggles the debug
+/// D-pad / left stick run; Space, Z, Up or pad A / B jump (hold for a higher jump, press beside a
+/// green wall to jump off it); Shift, X or pad X runs with the fast acceleration. F1 toggles the debug
 /// cross-hair: while it is on, arrows or WASD move it 5 px per step in world space and the camera
 /// follows it (the original's screen-space cross-hair moved by the DPad, 5 px with RB held,
 /// screenPlatformer.cs:333-346). Pad Back quits (screenSplash.cs:41, screenPlatformer.cs:366).

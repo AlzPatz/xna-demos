@@ -129,7 +129,6 @@ public class PhonoJackPlayerDemoTests
     [InlineData(Key.Space)]
     [InlineData(Key.Z)]
     [InlineData(Key.Up)]
-    [InlineData(Key.X)]
     public void JumpKeysJump(Key key)
     {
         // Not yet confirmed airborne at the first update, so the jump is allowed (PhonoJackPlatformer.cs:753).
@@ -150,6 +149,28 @@ public class PhonoJackPlayerDemoTests
         rig.Steps(1);
         Assert.True(rig.Demo.Player.YSpeed < -1f, $"yspeed {rig.Demo.Player.YSpeed}");
         Assert.Equal(PhonoJackPlayerState.Jumping, rig.Demo.Player.State);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftShift)]
+    [InlineData(Key.X)]
+    public void FastKeysMapToFastAccelerationAndDoNotJump(Key key)
+    {
+        var rig = new Rig();
+        rig.Source.Keys.Add(key);
+        var input = PhonoJackPlayerInput.From(rig.Frame());
+        Assert.True(input.FastDown && input.FastPressed);
+        Assert.False(input.JumpDown || input.JumpPressed);
+    }
+
+    [Fact]
+    public void PadXMapsToFastAccelerationAndDoesNotJump()
+    {
+        var rig = new Rig();
+        rig.Source.PadButtons.Add(PadButton.X);
+        var input = PhonoJackPlayerInput.From(rig.Frame());
+        Assert.True(input.FastDown && input.FastPressed);
+        Assert.False(input.JumpDown || input.JumpPressed);
     }
 
     [Fact]
