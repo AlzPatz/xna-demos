@@ -81,8 +81,6 @@ internal sealed class YakHost : IApplication
     private readonly Dictionary<string, ICustomShaderStage> _postStages = new(StringComparer.Ordinal);
     private readonly HashSet<string> _failedPostStages = new(StringComparer.Ordinal);
     private ICustomShaderStage? _framePost;
-    private System.Reflection.MethodInfo? _setUniformVec4;
-    private bool _setUniformLookedUp;
 
     // Optional 3D canvas (Fw.ICanvas3D): one mesh render stage holding the hook's quad, built on
     // first use; a failure is reported once and the 3D path is then skipped (flat output).
@@ -90,8 +88,6 @@ internal sealed class YakHost : IApplication
     private IReadOnlyList<Fw.CanvasVertex>? _meshQuad;
     private bool _canvasFailed;
     private bool _frameCanvas;
-    private System.Reflection.MethodInfo? _clearDepth;
-    private bool _clearDepthLookedUp;
 
     private int _captureSteps;
     private int _captureWaitUpdates;
@@ -405,8 +401,7 @@ internal sealed class YakHost : IApplication
         catch (Exception ex)
         {
             // Reported once, then the effect is skipped and the demo shows unprocessed.
-            var inner = ex is System.Reflection.TargetInvocationException { InnerException: { } ie } ? ie : ex;
-            Console.Error.WriteLine($"Post-process shader '{name}' disabled: {inner.Message}");
+            Console.Error.WriteLine($"Post-process shader '{name}' disabled: {ex.Message}");
             _failedPostStages.Add(name);
             _postStages.Remove(name);
             _framePost = null;
@@ -435,28 +430,10 @@ internal sealed class YakHost : IApplication
     }
 
     /// <summary>
-    /// Uploads the vec4 through the stages' generic SetCustomShaderUniformValues&lt;T&gt;(stage, name, T),
-    /// found by reflection because its exact 1.3.0 signature isn't in the project's Yak2D facts.
+    /// Uploads the shader's Params vec4 through IStages.SetCustomShaderUniformValues&lt;T&gt;(stage, name, T).
     /// </summary>
-    private void SetParamsUniform(IServices yak, ICustomShaderStage stage, Vector4 values)
-    {
-        object stages = yak.Stages;
-        if (!_setUniformLookedUp)
-        {
-            _setUniformLookedUp = true;
-            var type = stages.GetType();
-            var candidates = type.GetMethods().Concat(type.GetInterfaces().SelectMany(i => i.GetMethods()));
-            var generic = candidates.FirstOrDefault(m =>
-                m.Name == "SetCustomShaderUniformValues" && m.IsGenericMethodDefinition &&
-                m.GetGenericArguments().Length == 1 && m.GetParameters() is { Length: 3 } ps &&
-                ps[0].ParameterType.IsInstanceOfType(stage) && ps[1].ParameterType == typeof(string) &&
-                ps[2].ParameterType.IsGenericParameter);
-            _setUniformVec4 = generic?.MakeGenericMethod(typeof(Vector4));
-        }
-        if (_setUniformVec4 == null)
-            throw new InvalidOperationException("no generic SetCustomShaderUniformValues(stage, name, value) found on the stages service");
-        _setUniformVec4.Invoke(stages, new object[] { stage, "Params", values });
-    }
+    private static void SetParamsUniform(IServices yak, ICustomShaderStage stage, Vector4 values) =>
+        yak.Stages.SetCustomShaderUniformValues(stage, "Params", values);
 
     /// <summary>
     /// Sets up this frame's 3D canvas, if the running demo's hook is active
@@ -557,21 +534,9 @@ internal sealed class YakHost : IApplication
     }
 
     /// <summary>
-    /// Clears the canvas target's depth before the mesh pass, through IRenderQueue.ClearDepth(target)
-    /// found by reflection (not confirmed for 1.3.0; skipped when absent: one quad needs no depth order).
+    /// Clears the canvas target's depth before the mesh pass (IRenderQueue.ClearDepth(target)).
     /// </summary>
-    private void ClearDepth(IRenderQueue queue, IRenderTarget target)
-    {
-        if (!_clearDepthLookedUp)
-        {
-            _clearDepthLookedUp = true;
-            var type = queue.GetType();
-            _clearDepth = type.GetMethods().Concat(type.GetInterfaces().SelectMany(i => i.GetMethods()))
-                .FirstOrDefault(m => m.Name == "ClearDepth" && !m.IsGenericMethodDefinition &&
-                    m.GetParameters() is { Length: 1 } ps && ps[0].ParameterType.IsInstanceOfType(target));
-        }
-        _clearDepth?.Invoke(queue, new object[] { target });
-    }
+    private static void ClearDepth(IRenderQueue queue, IRenderTarget target) => queue.ClearDepth(target);
 
     /// <summary>
     /// Yak2D texture for a framework texture: asset PNGs load lazily from assets/ (Linear, or Point
