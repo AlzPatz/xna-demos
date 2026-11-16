@@ -20,6 +20,15 @@ public enum GolfGameState { ViewingLevel, NormalSwing, BallInMotion, WaterHazard
 /// swing; Enter or a click continues after water, a holed ball or the end screen (was a
 /// three-finger tap). Splash and menu take a click as the original took a tap. Escape is the shell's.
 ///
+/// Keyboard controls (port addition, alongside the mouse; see <see cref="GolfKeyboard"/>):
+/// - Menu: Enter or Space starts the game, as clicking Play does.
+/// - Viewing the hole: Left/Right or A/D pan the view; Space or Enter tees off.
+/// - Swing: press Space to start the power bar; while it is held, Up/Down or W/S aim (degrees
+///   above horizontal, from flat to straight up, 45 at the start of each shot; a thin aim line
+///   shows it); release Space to swing. Whichever of Space or the left button started a swing
+///   owns it until its release.
+/// - Water, a holed ball or the end screen: Enter or Space continues.
+///
 /// Port additions: the click/drag split while viewing (a left release within
 /// <see cref="ClickSlopPx"/> of its press is a click and tees off; a longer drag only pans), and the
 /// wind comes from the demo's seeded Random instead of a new Random per hole. Not ported: the FPS
@@ -58,6 +67,9 @@ public sealed class GoodOleGolfDemo : IDemo
     /// </summary>
     public const float ClickSlopPx = 4f;
 
+    /// <summary>Port addition: length of the keyboard aim line, px.</summary>
+    public const float AimLineLength = 60f;
+
     /// <summary>Segoe UI Mono 32 pt Bold, about 43 px (MANIFEST.md).</summary>
     public const float LargeTextSize = 43f;
     /// <summary>Segoe UI Mono 14 pt, about 19 px (MANIFEST.md).</summary>
@@ -83,6 +95,8 @@ public sealed class GoodOleGolfDemo : IDemo
     private float _golferHandAngle;
 
     private Vector2 _lastMouse;
+    private GolfSwingOwner _swingOwner;
+    private Vector2 _keyboardPressPoint;
     private Vector2 _viewPressPoint;
     private bool _viewPressValid;
 
@@ -95,6 +109,10 @@ public sealed class GoodOleGolfDemo : IDemo
     /// <summary>GlobalVariables.WindAcceleration (X only).</summary>
     public Vector2 Wind { get; private set; }
     public Vector2 ViewFocus { get; private set; }
+    /// <summary>Keyboard aim, degrees above horizontal (see <see cref="GolfKeyboard"/>).</summary>
+    public float KeyboardAimDeg { get; private set; } = GolfKeyboard.AimStartDeg;
+    /// <summary>Which input started the current swing (None before a press).</summary>
+    public GolfSwingOwner SwingOwner => _swingOwner;
     public int SplashScreenCount => _splashScreenCount;
 
     public bool WantsExit => false;
@@ -146,7 +164,7 @@ public sealed class GoodOleGolfDemo : IDemo
         _lastMouse = mouse;
 
         bool leftPressed = input.WasPressed(MouseButton.Left);
-        bool continuePressed = input.WasPressed(Key.Enter) || leftPressed;
+        bool continuePressed = input.WasPressed(Key.Enter) || input.WasPressed(Key.Space) || leftPressed;
 
         switch (ProgramState)
         {
@@ -163,7 +181,9 @@ public sealed class GoodOleGolfDemo : IDemo
                 break;
 
             case GolfProgramState.Menu:
-                if (leftPressed && mouse.X > PlayLeft && mouse.Y > PlayTop && mouse.X < PlayRight && mouse.Y < PlayBottom)
+                bool playClicked = leftPressed && mouse.X > PlayLeft && mouse.Y > PlayTop && mouse.X < PlayRight && mouse.Y < PlayBottom;
+                // Port addition: Enter or Space does what clicking Play does.
+                if (playClicked || input.WasPressed(Key.Enter) || input.WasPressed(Key.Space))
                 {
                     ProgramState = GolfProgramState.Game;
                     CurrentLevel = 0;
@@ -192,8 +212,8 @@ public sealed class GoodOleGolfDemo : IDemo
             case GolfGameState.ViewingLevel:
                 if (_levelJustStarted) StartHole();
 
-                // Tee off: Space, or a click (release near its press). Port addition, see the class comment.
-                bool teeOff = input.WasPressed(Key.Space);
+                // Tee off: Space or Enter, or a click (release near its press). Port addition, see the class comment.
+                bool teeOff = input.WasPressed(Key.Space) || input.WasPressed(Key.Enter);
                 if (leftPressed)
                 {
                     _viewPressPoint = mouse;
@@ -222,6 +242,19 @@ public sealed class GoodOleGolfDemo : IDemo
                     if (focus.Y > level.Height - 1) focus.Y = level.Height - 1;
                     ViewFocus = focus;
                 }
+
+                // Keyboard pan (port addition): Left/Right or A/D, clamped as the drag pan is.
+                if (!teeOff)
+                {
+                    int pan = 0;
+                    if (input.IsDown(Key.Right) || input.IsDown(Key.D)) pan++;
+                    if (input.IsDown(Key.Left) || input.IsDown(Key.A)) pan--;
+                    if (pan != 0)
+                    {
+                        var level = Levels[CurrentLevel];
+                        ViewFocus = GolfKeyboard.Pan(ViewFocus, pan, dt, level.Width, level.Height);
+                    }
+                }
                 break;
 
             case GolfGameState.NormalSwing:
@@ -245,7 +278,8 @@ public sealed class GoodOleGolfDemo : IDemo
 
                 if (!Swing.HasInitialSwingFinished)
                 {
-                    Swing.Update(dtMs, leftPressed, input.IsDown(MouseButton.Left), mouse);
+                    var (pressed, down, pointer) = SwingInput(dt, input, mouse, leftPressed);
+                    Swing.Update(dtMs, pressed, down, pointer);
                 }
                 else
                 {
@@ -253,7 +287,8 @@ public sealed class GoodOleGolfDemo : IDemo
                     Ball!.HasComeToRest = false;
                     Ball.Velocity = Swing.BallLaunchVelocity;
                     Levels[CurrentLevel].NumberOfShots++;
-                    Swing.Update(dtMs, leftPressed, input.IsDown(MouseButton.Left), mouse);
+                    var (pressed, down, pointer) = SwingInput(dt, input, mouse, leftPressed);
+                    Swing.Update(dtMs, pressed, down, pointer);
                 }
                 break;
 
@@ -284,7 +319,8 @@ public sealed class GoodOleGolfDemo : IDemo
 
                 if (Swing.StillFinishingSwing)
                 {
-                    Swing.Update(dtMs, leftPressed, input.IsDown(MouseButton.Left), mouse);
+                    var (pressed, down, pointer) = SwingInput(dt, input, mouse, leftPressed);
+                    Swing.Update(dtMs, pressed, down, pointer);
                     _golferHandAngle = Swing.ArmAngle;
                 }
                 break;
@@ -314,6 +350,48 @@ public sealed class GoodOleGolfDemo : IDemo
         // The original set this in Draw (Game1.cs:451-454).
         if (ProgramState == GolfProgramState.Game && GameState != GolfGameState.ViewingLevel && Ball != null)
             ViewFocus = Ball.Position;
+    }
+
+    /// <summary>
+    /// The (pressed, down, pointer) NormalSwing gets this step. The mouse path passes the left
+    /// button and the mouse. The keyboard path (port addition) passes Space, and as pointer the press
+    /// point on the press step, then the press point plus a 100 px drag at the keyboard aim
+    /// (<see cref="GolfKeyboard.AimPointer"/>), so NormalSwing sees the drag a mouse would make.
+    /// The input that starts a swing (a press while NormalSwing waits) owns it until its release.
+    /// </summary>
+    private (bool Pressed, bool Down, Vector2 Pointer) SwingInput(float dt, InputFrame input, Vector2 mouse, bool leftPressed)
+    {
+        if (Swing.State == SwingState.Nothing)
+        {
+            _swingOwner = GolfSwingOwner.None;
+            if (leftPressed)
+            {
+                _swingOwner = GolfSwingOwner.Mouse;
+            }
+            else if (input.WasPressed(Key.Space))
+            {
+                _swingOwner = GolfSwingOwner.Keyboard;
+                KeyboardAimDeg = GolfKeyboard.AimStartDeg;
+                // The ball on the canvas (the view is centred on it during a swing).
+                _keyboardPressPoint = Ball!.Position - ViewFocus + new Vector2(ScreenWidth / 2f, ScreenHeight / 2f);
+                return (true, true, _keyboardPressPoint);
+            }
+        }
+
+        if (_swingOwner == GolfSwingOwner.Keyboard)
+        {
+            bool down = input.IsDown(Key.Space);
+            if (down && Swing.State == SwingState.Pressing)
+            {
+                int aim = 0;
+                if (input.IsDown(Key.Up) || input.IsDown(Key.W)) aim++;
+                if (input.IsDown(Key.Down) || input.IsDown(Key.S)) aim--;
+                KeyboardAimDeg = GolfKeyboard.StepAim(KeyboardAimDeg, aim, dt);
+            }
+            return (false, down, GolfKeyboard.AimPointer(_keyboardPressPoint, KeyboardAimDeg));
+        }
+
+        return (leftPressed, input.IsDown(MouseButton.Left), mouse);
     }
 
     /// <summary>Start of a hole (Game1.cs:229-248): new ball on the tee, focus on it, new wind.</summary>
@@ -415,6 +493,10 @@ public sealed class GoodOleGolfDemo : IDemo
             // Game1.cs:474.
             d.Sprite(_ball, new RectangleF((int)(Ball.Position.X - (Ball.Width / 2)), (int)(Ball.Position.Y - (Ball.Height / 2)),
                 (int)Ball.Width, (int)Ball.Height), new RectangleF(0, 0, _ball.Width, _ball.Height), white);
+
+            // Keyboard aim line (port addition): keyboard swings only, while Space is held.
+            if (GameState == GolfGameState.NormalSwing && _swingOwner == GolfSwingOwner.Keyboard && Swing.State == SwingState.Pressing)
+                d.Line(Ball.Position, Ball.Position + GolfKeyboard.AimDirection(KeyboardAimDeg) * AimLineLength, 1f, Colour.White);
         }
         d.End();
 
