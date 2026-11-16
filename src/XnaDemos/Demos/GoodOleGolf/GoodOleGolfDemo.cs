@@ -34,6 +34,14 @@ public sealed class GoodOleGolfDemo : IDemo
     public const int ScreenWidth = 800;
     /// <summary>Game1.cs:97.</summary>
     public const int ScreenHeight = 480;
+
+    /// <summary>
+    /// Hole/shots HUD position. The original drew at (0, 0) (Game1.cs:535), where XNA's SpriteFont line
+    /// box carried padding above the glyphs; Yak2D's text reaches a few pixels above its position, so
+    /// (0, 0) cut the capitals off at the canvas edge. (4, 6) leaves a small margin on both edges
+    /// (measured live: glyph tops land on canvas row 3).
+    /// </summary>
+    public static readonly Vector2 HudPosition = new(4, 6);
     /// <summary>Game1.cs:33.</summary>
     public const int NumberOfLevels = 4;
     /// <summary>ms. Game1.cs:60.</summary>
@@ -433,7 +441,7 @@ public sealed class GoodOleGolfDemo : IDemo
                 d.Text("Click or press Enter to continue", new Vector2(175, 260), white, SmallTextSize);
                 break;
         }
-        d.Text("Hole :" + (CurrentLevel + 1) + ", Shots :" + level.NumberOfShots.ToString("0"), new Vector2(0, 0), white, SmallTextSize);
+        d.Text("Hole :" + (CurrentLevel + 1) + ", Shots :" + level.NumberOfShots.ToString("0"), HudPosition, white, SmallTextSize);
 
         // Wind bar (Game1.cs:538-546).
         if (Wind.X >= 0.0f)
