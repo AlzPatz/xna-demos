@@ -12,7 +12,12 @@ namespace XnaDemos.Demos.Toys.VerletRope;
 /// 30 Hz: Game1.cs:38 (TimeSpan.FromTicks(333333)).
 /// </summary>
 [Demo("verlet-rope", "Verlet Rope", DemoSections.Toys, 10, 2011,
-      "A swinging Verlet-integrated rope with a ball you can drag", 480, 800, 30)]
+      "A swinging Verlet-integrated rope with a ball you can drag", 480, 800, 30,
+      Controls = new[]
+      {
+          "Mouse: hold the left button to drag the ball",
+      },
+      HintCorner = ScreenCorner.TopRight)]
 public sealed class VerletRopeDemo : IDemo
 {
     /// <summary>Virtual size. legacy Game1.cs:41-42</summary>

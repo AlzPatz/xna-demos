@@ -24,7 +24,14 @@ namespace XnaDemos.Demos.Dan.Snake;
 ///   step, the latest press wins, so the snake can never reverse onto itself.
 /// </summary>
 [Demo("snake", "Snake", DemoSections.DansCorner, 30, 2009,
-      "WinForms snake from 2009, finished in 2026", 600, 600, 60)]
+      "WinForms snake from 2009, finished in 2026", 600, 600, 60,
+      Controls = new[]
+      {
+          "Left / A: turn left",
+          "Right / D: turn right",
+          "Enter (game over): play again",
+      },
+      HintCorner = ScreenCorner.TopRight)]
 public sealed class SnakeDemo : IDemo
 {
     /// <summary>The original's directions in order (legacy Form1.cs:197): 0 left, 1 up, 2 right, 3 down.</summary>

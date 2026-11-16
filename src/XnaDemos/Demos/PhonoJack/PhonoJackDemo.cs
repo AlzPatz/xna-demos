@@ -47,7 +47,19 @@ public enum PhonoJackScreen
 /// </summary>
 [Demo("phonojack", "PhonoJack", DemoSections.Demos, 20, 2010,
       "Project Beat platformer engine: a tiled level with pixel-mask collision, five parallax skyline layers and drifting blimps.",
-      1280, 720, 60)]
+      1280, 720, 60,
+      Controls = new[]
+      {
+          "Enter / click / pad Start (title): play",
+          "Left Right / A D / D-pad / left stick: run",
+          "Space / Z / Up / pad A, B: jump",
+          "Shift / X / pad X: run faster",
+          "1-7: post-process effect, 0: effect off",
+          "Mouse: moves the spotlight effect",
+          "F1: free cursor, moved with arrows / W A S D",
+          "Pad Back: back to launcher",
+      },
+      HintCorner = ScreenCorner.BottomRight)]
 public sealed class PhonoJackDemo : IDemo, IPostProcess, ICanvas3D
 {
     /// <summary>Engine resolution (MANIFEST: 1280x720 screens; TiledLevelLayer.cs:112-113).</summary>

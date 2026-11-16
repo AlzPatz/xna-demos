@@ -21,7 +21,12 @@ namespace XnaDemos.Demos.Dan.DansCardGames;
 ///   (legacy Game1.cs:55), so neither is here.
 /// </summary>
 [Demo("dans-card-games", "Dan's Card Games", DemoSections.DansCorner, 10, 2010,
-      "WP7 card table: drag the 52 cards around", 800, 480, 60)]
+      "WP7 card table: drag the 52 cards around", 800, 480, 60,
+      Controls = new[]
+      {
+          "Mouse: drag a card with the left button",
+      },
+      HintCorner = ScreenCorner.BottomRight)]
 public sealed class DansCardGamesDemo : IDemo
 {
     // The original ran at 30 Hz (legacy Game1.cs:34, 333333 ticks); the ticket fixes 60 Hz, which only

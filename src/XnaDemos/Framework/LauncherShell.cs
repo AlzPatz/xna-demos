@@ -15,6 +15,12 @@ public enum ShellState
 /// Menu: Up/Down select (clamped at the first and last entry), mouse hover selects, Enter or left
 /// click launches, Escape quits. Running: Escape or <see cref="IDemo.WantsExit"/> calls Unload,
 /// then <see cref="ISound.StopAll"/>, and returns to the menu. F11 asks the host for fullscreen.
+///
+/// Controls (<see cref="DemoControls"/>): the selected entry's controls show in a panel under its
+/// blurb. In a demo, H toggles a semi-transparent overlay of the controls drawn over the demo's
+/// canvas (hidden at launch; the demo keeps running and still gets every key), and an
+/// "H: controls" hint shows in the demo's <see cref="DemoAttribute.HintCorner"/> for its first
+/// <see cref="HintSeconds"/> seconds.
 /// </summary>
 public sealed class LauncherShell
 {
@@ -33,6 +39,17 @@ public sealed class LauncherShell
     private const float SectionGap = 14f;
     private const float BlurbOffset = 420f;
     private const float BlurbSize = 16f;
+
+    // The controls panel under the selected entry's blurb.
+    private const float PanelLineHeight = 20f;
+    private const float PanelPad = 6f;
+    private const float PanelTextIndent = 10f;
+    private const float FooterTop = MenuHeight - 36f;
+
+    /// <summary>How long the "H: controls" hint shows after a demo starts, seconds.</summary>
+    public const float HintSeconds = 4f;
+    /// <summary>The key that toggles the in-demo controls overlay.</summary>
+    public const Key ControlsKey = Key.H;
 
     private static readonly Colour Background = Colour.FromBytes(16, 20, 32);
     private static readonly Colour Highlight = Colour.FromBytes(40, 60, 110);
@@ -65,6 +82,15 @@ public sealed class LauncherShell
     public IDemo? CurrentDemo { get; private set; }
     public DemoInfo? CurrentInfo { get; private set; }
     public bool QuitRequested { get; private set; }
+
+    /// <summary>The in-demo controls overlay (H); hidden at every launch.</summary>
+    public bool ControlsOverlayVisible { get; private set; }
+
+    /// <summary>Seconds of steps the running demo has had (drives the hint).</summary>
+    public float DemoSeconds { get; private set; }
+
+    /// <summary>True while the "H: controls" hint shows.</summary>
+    public bool HintVisible => State == ShellState.Running && DemoSeconds < HintSeconds;
 
     /// <summary>Set on an F11 press; the host toggles fullscreen and calls <see cref="AcknowledgeFullscreenToggle"/>.</summary>
     public bool FullscreenToggleRequested { get; private set; }
@@ -131,6 +157,8 @@ public sealed class LauncherShell
         State = ShellState.Running;
         _clock = new FixedStepClock(info.Attribute.StepHz);
         _lastMouse = null;
+        ControlsOverlayVisible = false;
+        DemoSeconds = 0f;
     }
 
     public void Draw(IDraw2D d)
@@ -138,6 +166,7 @@ public sealed class LauncherShell
         if (State == ShellState.Running && CurrentDemo != null)
         {
             CurrentDemo.Draw(d);
+            DrawDemoControls(d);
             return;
         }
         DrawMenu(d);
@@ -163,6 +192,10 @@ public sealed class LauncherShell
         int hovered = RowAt(mouse);
         if (moved && hovered >= 0) SelectedIndex = hovered;
 
+        // A click on the controls panel launches the entry it belongs to, not a row hidden under it.
+        if (frame.WasPressed(MouseButton.Left) && ControlsPanelRect(SelectedIndex).Contains(mouse.X, mouse.Y))
+            hovered = SelectedIndex;
+
         if (frame.WasPressed(MouseButton.Left) && hovered >= 0) Launch(hovered);
         else if (frame.WasPressed(Key.Enter)) Launch(SelectedIndex);
     }
@@ -175,6 +208,8 @@ public sealed class LauncherShell
             ExitDemo();
             return;
         }
+        if (frame.WasPressed(ControlsKey)) ControlsOverlayVisible = !ControlsOverlayVisible;
+        DemoSeconds += dt;
         CurrentDemo.Update(dt, frame);
         if (CurrentDemo.WantsExit) ExitDemo();
     }
@@ -260,9 +295,114 @@ public sealed class LauncherShell
             d.Text(FitText(d, a.Blurb, BlurbSize, RowLeft + RowWidth - bx), new Vector2(bx, ty + 2f), Dim, BlurbSize);
         }
 
+        DrawControlsPanel(d);
+
         d.Text("Up/Down or mouse to choose, Enter or click to start, Esc to quit, F11 fullscreen",
             new Vector2(MenuWidth / 2f, MenuHeight - 30f), Dim, 16f, TextAlign.Centre);
         d.End();
+    }
+
+    /// <summary>
+    /// Where the selected entry's controls panel goes: in the blurb column, just under its row, or
+    /// just above it when it would run into the footer. Empty when nothing is selectable.
+    /// </summary>
+    internal RectangleF ControlsPanelRect(int index)
+    {
+        if (_entries.Count == 0) return RectangleF.Empty;
+        RectangleF row = default;
+        bool found = false;
+        foreach (var (i, rect) in Rows)
+        {
+            if (i != index) continue;
+            row = rect;
+            found = true;
+            break;
+        }
+        if (!found) return RectangleF.Empty;
+
+        int lines = DemoControls.Lines(_entries[index].Attribute).Count;
+        float x = RowLeft + BlurbOffset;
+        float w = RowLeft + RowWidth - x;
+        float h = lines * PanelLineHeight + 2 * PanelPad;
+        float y = row.Bottom + 2f;
+        if (y + h > FooterTop) y = Math.Max(0f, row.Top - 2f - h);
+        return new RectangleF(x, y, w, h);
+    }
+
+    /// <summary>The selected entry's controls, in the blurb style, under its blurb.</summary>
+    private void DrawControlsPanel(IDraw2D d)
+    {
+        if (_entries.Count == 0) return;
+        var panel = ControlsPanelRect(SelectedIndex);
+        if (panel.IsEmpty) return;
+
+        d.Rect(panel, Background);
+        d.RectOutline(panel, Highlight, 2f);
+        float tx = panel.Left + PanelTextIndent;
+        float maxWidth = panel.Right - PanelTextIndent - tx;
+        float y = panel.Top + PanelPad;
+        foreach (var line in DemoControls.Lines(_entries[SelectedIndex].Attribute))
+        {
+            d.Text(FitText(d, line, BlurbSize, maxWidth), new Vector2(tx, y), Dim, BlurbSize);
+            y += PanelLineHeight;
+        }
+    }
+
+    /// <summary>Overlay text size for a demo canvas: 16 px per 480 px of its shorter side.</summary>
+    internal static float OverlayTextSize(Size canvas) => 16f * Math.Min(canvas.Width, canvas.Height) / 480f;
+
+    /// <summary>The H overlay and the start-up hint, over the running demo's canvas.</summary>
+    private void DrawDemoControls(IDraw2D d)
+    {
+        if (CurrentInfo == null || (!ControlsOverlayVisible && !HintVisible)) return;
+        var size = CurrentInfo.VirtualSize;
+        float s = OverlayTextSize(size);
+
+        d.Begin(Matrix3x2.Identity);
+        if (ControlsOverlayVisible)
+        {
+            var lines = DemoControls.Lines(CurrentInfo.Attribute);
+            float lineH = s * 1.3f;
+            float margin = s;
+            float w = size.Width - 2 * margin;
+            float h = (lines.Count + 1.5f) * lineH + 2 * margin;
+            if (h > size.Height - 2 * margin) h = size.Height - 2 * margin;
+            var box = new RectangleF(margin, (size.Height - h) / 2f, w, h);
+            d.Rect(box, new Colour(0, 0, 0, 190));
+            d.RectOutline(box, Colour.CornflowerBlue, Math.Max(1f, s / 8f));
+
+            float tx = box.Left + margin;
+            float maxWidth = box.Right - margin - tx;
+            float y = box.Top + margin;
+            d.Text(FitText(d, CurrentInfo.Attribute.Title + " controls", s, maxWidth), new Vector2(tx, y), Colour.CornflowerBlue, s);
+            y += lineH * 1.5f;
+            foreach (var line in lines)
+            {
+                if (y + lineH > box.Bottom) break;
+                d.Text(FitText(d, line, s, maxWidth), new Vector2(tx, y), Colour.White, s);
+                y += lineH;
+            }
+        }
+        else
+        {
+            DrawHint(d, size, CurrentInfo.Attribute.HintCorner, s * 0.9f);
+        }
+        d.End();
+    }
+
+    private static void DrawHint(IDraw2D d, Size canvas, ScreenCorner corner, float size)
+    {
+        var text = DemoControls.Hint;
+        var m = d.MeasureText(text, size);
+        float pad = size * 0.4f;
+        float margin = size * 0.5f;
+        float w = m.X + 2 * pad, h = size + 2 * pad;
+        bool right = corner is ScreenCorner.TopRight or ScreenCorner.BottomRight;
+        bool bottom = corner is ScreenCorner.BottomLeft or ScreenCorner.BottomRight;
+        float x = right ? canvas.Width - margin - w : margin;
+        float y = bottom ? canvas.Height - margin - h : margin;
+        d.Rect(new RectangleF(x, y, w, h), new Colour(0, 0, 0, 150));
+        d.Text(text, new Vector2(x + pad, y + pad), Colour.White, size);
     }
 
     /// <summary>

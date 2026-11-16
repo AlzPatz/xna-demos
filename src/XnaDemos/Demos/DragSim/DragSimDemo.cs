@@ -20,7 +20,19 @@ namespace XnaDemos.Demos.DragSim;
 /// - Text sizes approximate the Kootenay fonts with the built-in font.
 /// </summary>
 [Demo("drag-sim", "Drag Sim", DemoSections.Demos, 50, 2009,
-      "Side-on Viper drag strip with live drivetrain readouts", 800, 600, 60)]
+      "Side-on Viper drag strip with live drivetrain readouts", 800, 600, 60,
+      Controls = new[]
+      {
+          "W / Up / right trigger: throttle",
+          "S / Down / left trigger: brake",
+          "Space / Shift / left stick up: clutch",
+          "C: half clutch",
+          "E / A / pad B: gear up",
+          "Q / Z / pad A: gear down",
+          "B / left shoulder: boost",
+          "R: reset",
+      },
+      HintCorner = ScreenCorner.BottomRight)]
 public sealed class DragSimDemo : IDemo
 {
     /// <summary>The one on-screen help line (ASCII).</summary>

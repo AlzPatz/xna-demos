@@ -31,7 +31,21 @@ namespace XnaDemos.Demos.CarHandling;
 ///   as in the original; they still flash the HUD shift light (obj_CarHUD.cs:57-82).
 /// </summary>
 [Demo("car-handling", "Car Handling", DemoSections.Demos, 60, 2012,
-      "Top-down F1 car with tyre physics on a walled race track", 1600, 900, 60)]
+      "Top-down F1 car with tyre physics on a walled race track", 1600, 900, 60,
+      Controls = new[]
+      {
+          "W / Up / right trigger: throttle",
+          "S / Down / left trigger: brake",
+          "Left Right / A D / left stick: steer",
+          "Shift / left stick click / right stick up: clutch",
+          "E / pad B: gear up",
+          "Q / pad A: gear down",
+          "Hold R / pad Start: reverse",
+          "Z / pad Y: zoom in",
+          "X / pad X: zoom out",
+          "F2: wheel load circles",
+      },
+      HintCorner = ScreenCorner.BottomRight)]
 public sealed class CarHandlingDemo : IDemo
 {
     /// <summary>Screen size, px. Config.cs:31-32.</summary>

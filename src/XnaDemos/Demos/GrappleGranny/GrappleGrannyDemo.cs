@@ -39,7 +39,24 @@ internal enum ToggleTouchState { None, GrappleArea, FreeFallArea, GlideArea, Par
 /// - NEW CONTROLS is a touch-zone scheme and has no keyboard grapple.
 /// </summary>
 [Demo("grapple-granny", "Grapple Granny", DemoSections.Demos, 10, 2011,
-      "Swing, glide and parachute Granny through nine colour-mask levels (WP7 puzzler).", 800, 480, 30)]
+      "Swing, glide and parachute Granny through nine colour-mask levels (WP7 puzzler).", 800, 480, 30,
+      Controls = new[]
+      {
+          "Click (splash): skip",
+          "1 / Enter / click PLAY (menu): play, fixed camera",
+          "2 / click NEW CONTROLS (menu): touch zones, follow camera",
+          "Mouse: drag back from Granny, release to launch",
+          "Left Right / A D: turn the launch aim",
+          "Up Down / W S: launch pull",
+          "Space / Enter: launch",
+          "PLAY: hold left mouse: grapple toward the cursor",
+          "PLAY: hold W / Up: grapple up and ahead",
+          "PLAY: hold right mouse / G: glider",
+          "PLAY: hold Space / P: parachute",
+          "NEW CONTROLS: left mouse on the touch zones",
+          "Click / Enter: continue after a level or a fall",
+      },
+      HintCorner = ScreenCorner.TopRight)]
 public sealed class GrappleGrannyDemo : IDemo
 {
     // legacy Game1.cs:125 TargetElapsedTime 333333 ticks = 30 Hz (the attribute's stepHz).

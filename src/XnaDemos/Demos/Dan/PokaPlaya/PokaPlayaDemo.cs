@@ -27,7 +27,19 @@ namespace XnaDemos.Demos.Dan.PokaPlaya;
 /// - Currency is written "GBP" (the console printed a pound sign; drawn text is ASCII only).
 /// </summary>
 [Demo("pokaplaya", "PokaPlaya", DemoSections.DansCorner, 20, 2009,
-      "Console poker against the dealer from 2009, now a card table", 1280, 720, 60)]
+      "Console poker against the dealer from 2009, now a card table", 1280, 720, 60,
+      Controls = new[]
+      {
+          "0-9: type a bet",
+          "Left / Down / click -10: bet 10 less",
+          "Right / Up / click +10: bet 10 more",
+          "Enter / click Deal: place the bet",
+          "C / click Call: call",
+          "F / click Fold: fold",
+          "Enter / Y / click Again: next hand",
+          "N / click Quit: back to launcher",
+      },
+      HintCorner = ScreenCorner.BottomRight)]
 public sealed class PokaPlayaDemo : IDemo
 {
     internal enum Phase

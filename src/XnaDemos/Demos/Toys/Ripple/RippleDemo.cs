@@ -11,7 +11,12 @@ namespace XnaDemos.Demos.Toys.Ripple;
 /// Year: Properties/AssemblyInfo.cs:12. 800x480: Game1.cs:86-87. 30 Hz: Game1.cs:72.
 /// </summary>
 [Demo("ripple", "Fast 2D Ripple", DemoSections.Toys, 20, 2011,
-      "Rain on a pond: a CPU height-field ripple you can stir", 800, 480, 30)]
+      "Rain on a pond: a CPU height-field ripple you can stir", 800, 480, 30,
+      Controls = new[]
+      {
+          "Mouse: press or drag the left button for ripples",
+      },
+      HintCorner = ScreenCorner.TopRight)]
 public sealed class RippleDemo : IDemo
 {
     /// <summary>Grid size. legacy Game1.cs:39-40</summary>

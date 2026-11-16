@@ -36,7 +36,18 @@ public enum GolfGameState { ViewingLevel, NormalSwing, BallInMotion, WaterHazard
 /// </summary>
 [Demo("good-ole-golf", "Good Ole Golf", DemoSections.Demos, 40, 2011,
       "Side-on golf over four holes: hold for power, drag to aim, mind the wind, the sand and the water.",
-      800, 480, 60)]
+      800, 480, 60,
+      Controls = new[]
+      {
+          "Click (splash): skip",
+          "Enter / Space / click Play (menu): start",
+          "Left drag / Left Right / A D: look along the hole",
+          "Space / Enter / click: tee off",
+          "Mouse: hold for power, drag to aim, release to swing",
+          "Hold Space: power; Up Down / W S: aim; release: swing",
+          "Enter / Space / click: continue",
+      },
+      HintCorner = ScreenCorner.TopRight)]
 public sealed class GoodOleGolfDemo : IDemo
 {
     /// <summary>Game1.cs:96.</summary>

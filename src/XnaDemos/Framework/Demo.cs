@@ -72,6 +72,34 @@ public sealed class DemoAttribute : Attribute
 
     /// <summary>Host loads this demo's textures with the Point sampler (pixel art) instead of Linear.</summary>
     public bool PointSampling { get; set; }
+
+    /// <summary>
+    /// The demo's controls, one per line, each like "Arrows / A D: move", printable ASCII only.
+    /// The shell shows them under the launcher blurb and in the H overlay, and adds the H and Esc
+    /// lines itself (<see cref="DemoControls.Lines"/>).
+    /// </summary>
+    public string[] Controls { get; set; } = Array.Empty<string>();
+
+    /// <summary>The corner for the shell's "H: controls" hint, chosen to stay clear of the demo's HUD.</summary>
+    public ScreenCorner HintCorner { get; set; } = ScreenCorner.BottomRight;
+}
+
+public enum ScreenCorner { TopLeft, TopRight, BottomLeft, BottomRight }
+
+/// <summary>The controls list the shell shows for a demo.</summary>
+public static class DemoControls
+{
+    public const string HelpLine = "H: show or hide this list";
+    /// <summary>Always the last line: Escape is the shell's.</summary>
+    public const string EscapeLine = "Esc: back to launcher";
+    public const string Hint = "H: controls";
+
+    /// <summary>The demo's own lines, then <see cref="HelpLine"/> and <see cref="EscapeLine"/>.</summary>
+    public static IReadOnlyList<string> Lines(DemoAttribute attribute)
+    {
+        var lines = new List<string>(attribute.Controls) { HelpLine, EscapeLine };
+        return lines;
+    }
 }
 
 /// <summary>A discovered demo: its type and attribute.</summary>

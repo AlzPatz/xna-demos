@@ -17,7 +17,14 @@ namespace XnaDemos.Demos.BeatPlatformer;
 /// </summary>
 [Demo("beat-platformer", "BeatPlatformer", DemoSections.Demos, 30, 2010,
       "Beat Experimental Platformer Engine: PhonoJack walks and jumps over pixel-collision hills under a parallax sky.",
-      1280, 720, 60)]
+      1280, 720, 60,
+      Controls = new[]
+      {
+          "Left Right / A D / left stick: walk",
+          "Space / Up / W / pad A: jump",
+          "Pad Back: back to launcher",
+      },
+      HintCorner = ScreenCorner.BottomRight)]
 public sealed class BeatPlatformerDemo : IDemo
 {
     /// <summary>BEPE.cs:21, :141.</summary>
