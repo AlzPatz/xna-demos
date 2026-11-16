@@ -27,6 +27,16 @@ internal enum ToggleTouchState { None, GrappleArea, FreeFallArea, GlideArea, Par
 /// toward the cursor), right mouse or G = 2 fingers (glider), Space or P = 3 fingers (parachute);
 /// NEW CONTROLS: the left mouse is the single finger on the original's touch zones.
 /// The original's 3-finger "continue" is a left click or Enter.
+///
+/// Keyboard controls (port addition, alongside the mouse; maths in <see cref="GrannyKeyboard"/>):
+/// - Menu: 1 or Enter starts PLAY, 2 starts NEW CONTROLS.
+/// - Launch: Left/Right or A/D turn the launch direction (starts 45 degrees up-right), Up/Down or
+///   W/S set the pull (0 to MaxLauncherDistance, starts 120), Space or Enter fires. The keys set the
+///   launcher exactly as the equivalent mouse drag would.
+/// - PLAY: W or Up is the one-finger grapple, aimed 600 px out at 60 degrees above horizontal in
+///   the direction Granny is moving (right if still); hold to stay on the rope, release to let go.
+///   G and Space/P keep their priority over it.
+/// - NEW CONTROLS is a touch-zone scheme and has no keyboard grapple.
 /// </summary>
 [Demo("grapple-granny", "Grapple Granny", DemoSections.Demos, 10, 2011,
       "Swing, glide and parachute Granny through nine colour-mask levels (WP7 puzzler).", 800, 480, 30)]
@@ -58,6 +68,10 @@ public sealed class GrappleGrannyDemo : IDemo
     /// <summary>Shown on the menu's bottom strip.</summary>
     public const string ControlsLine =
         "Mouse: drag+release launch, hold LMB grapple, RMB/G glider, Space/P parachute, Enter/click continue";
+
+    /// <summary>Shown on the menu's controls strip, above <see cref="ControlsLine"/>.</summary>
+    public const string KeysLine =
+        "Keys: 1/Enter PLAY, 2 NEW CONTROLS; launch: arrows/WASD aim, Space/Enter fire; W/Up grapple";
 
     /// <summary>The controls strip shows at full alpha for this long after entering the menu.</summary>
     public const float ControlsStripShowSeconds = 10f;
@@ -95,6 +109,13 @@ public sealed class GrappleGrannyDemo : IDemo
     private Vector2 _launchUnitVector;
     private float _launcherDistance;
 
+    // Keyboard launch (port addition).
+    private bool _keyboardLaunchActive;
+    private float _keyboardLaunchDeg = GrannyKeyboard.LaunchStartDeg;
+    private float _keyboardLaunchDistance = GrannyKeyboard.LaunchStartDistance;
+    /// <summary>Space fired the launch and is still held: it is not a parachute until released.</summary>
+    private bool _spaceHeldFromLaunch;
+
     private ToggleTouchState _toggleTouchState = ToggleTouchState.None;
     private GrannyState _beforeChuteState;
     private bool _justToggleTouch;
@@ -107,6 +128,15 @@ public sealed class GrappleGrannyDemo : IDemo
     internal Granny? Granny { get; private set; }
 
     internal bool FollowCamera => Scheme == ControlScheme.NewControls;
+
+    // Test hooks: the launcher as the fire code sees it.
+    internal Vector2 LauncherInitialPosition => _launcherInitialPosition;
+    internal Vector2 LauncherEndPosition => _launcherEndPosition;
+    internal Vector2 LaunchUnitVector => _launchUnitVector;
+    internal float LauncherDistance => _launcherDistance;
+    internal bool KeyboardLaunchActive => _keyboardLaunchActive;
+    internal float KeyboardLaunchDeg => _keyboardLaunchDeg;
+    internal float KeyboardLaunchDistance => _keyboardLaunchDistance;
 
     public bool WantsExit => false;
 
@@ -190,6 +220,11 @@ public sealed class GrappleGrannyDemo : IDemo
                     if (m.X > MenuButtonLeft && m.Y > NewControlsTop && m.X < MenuButtonRight && m.Y < NewControlsBottom)
                         StartGame(ControlScheme.NewControls);
                 }
+                // Port addition: 1 or Enter is PLAY, 2 is NEW CONTROLS.
+                else if (input.WasPressed(Key.D1) || input.WasPressed(Key.Enter))
+                    StartGame(ControlScheme.Play);
+                else if (input.WasPressed(Key.D2))
+                    StartGame(ControlScheme.NewControls);
                 break;
             case ProgramState.Game:
                 UpdateGame(dt, input);
@@ -219,7 +254,7 @@ public sealed class GrappleGrannyDemo : IDemo
         switch (GameState)
         {
             case GameState.Launch:
-                UpdateLaunch(input);
+                UpdateLaunch(dt, input);
                 break;
             case GameState.Playing:
             {
@@ -263,8 +298,12 @@ public sealed class GrappleGrannyDemo : IDemo
         }
     }
 
-    /// <summary>Press, drag, release (legacy Game1.cs:284-328); the left mouse is the touch.</summary>
-    private void UpdateLaunch(InputFrame input)
+    /// <summary>
+    /// Press, drag, release (legacy Game1.cs:284-328); the left mouse is the touch. Port addition:
+    /// the keyboard aims and fires too (see the class comment), by setting the launcher exactly as
+    /// the equivalent mouse drag would and running the same fire code.
+    /// </summary>
+    private void UpdateLaunch(float dt, InputFrame input)
     {
         if (_levelJustStarted)
         {
@@ -272,63 +311,124 @@ public sealed class GrappleGrannyDemo : IDemo
             _launcherPressed = false;
             var start = Levels[CurrentLevel].Start;
             Granny = new Granny(start.X, start.Y);
+            _keyboardLaunchActive = false;
+            _keyboardLaunchDeg = GrannyKeyboard.LaunchStartDeg;
+            _keyboardLaunchDistance = GrannyKeyboard.LaunchStartDistance;
         }
 
         if (!_launcherPressed)
         {
             if (input.WasPressed(MouseButton.Left))
             {
+                _keyboardLaunchActive = false; // the mouse takes over the launcher
                 _launcherInitialPosition = input.MousePosition;
                 _launcherEndPosition = input.MousePosition;
                 _launchUnitVector = Vector2.Zero;
                 _launcherDistance = 0.0f;
                 _launcherPressed = true;
             }
+            else
+            {
+                UpdateKeyboardLaunch(dt, input);
+            }
         }
         else
         {
             if (!input.IsDown(MouseButton.Left))
             {
-                // Fire Granny.
-                GameState = GameState.Playing;
-                var granny = Granny!;
-                granny.State = GrannyState.Freefall;
-                float distance = _launcherDistance > MaxLauncherDistance ? MaxLauncherDistance : _launcherDistance;
-                granny.Velocity = _launchUnitVector * LaunchMultiple * (distance / Granny.DistanceScaler);
+                FireLaunch();
             }
             else
             {
                 _launcherEndPosition = input.MousePosition;
-                _launchUnitVector = _launcherInitialPosition - _launcherEndPosition;
-                _launcherDistance = _launchUnitVector.Length();
                 // Safeguard (not in the original): XNA normalises a zero vector to NaN, which made a
                 // launch without any drag fire Granny with a NaN velocity; here it stays zero (she drops).
-                if (_launcherDistance > 0f) _launchUnitVector = Vector2.Normalize(_launchUnitVector);
+                (_launchUnitVector, _launcherDistance) = GrannyKeyboard.DragLaunch(_launcherInitialPosition, _launcherEndPosition);
             }
+        }
+    }
+
+    /// <summary>Fire Granny with the launcher as it stands (legacy Game1.cs:284-328).</summary>
+    private void FireLaunch()
+    {
+        GameState = GameState.Playing;
+        var granny = Granny!;
+        granny.State = GrannyState.Freefall;
+        float distance = _launcherDistance > MaxLauncherDistance ? MaxLauncherDistance : _launcherDistance;
+        granny.Velocity = _launchUnitVector * LaunchMultiple * (distance / Granny.DistanceScaler);
+    }
+
+    /// <summary>
+    /// Keyboard launch (port addition): Left/Right or A/D turn, Up/Down or W/S pull, Space or Enter
+    /// fires. The drag starts at Granny on screen and ends behind her, as a slingshot pull would.
+    /// </summary>
+    private void UpdateKeyboardLaunch(float dt, InputFrame input)
+    {
+        int turn = 0;
+        if (input.IsDown(Key.Left) || input.IsDown(Key.A)) turn++;
+        if (input.IsDown(Key.Right) || input.IsDown(Key.D)) turn--;
+        int pull = 0;
+        if (input.IsDown(Key.Up) || input.IsDown(Key.W)) pull++;
+        if (input.IsDown(Key.Down) || input.IsDown(Key.S)) pull--;
+        bool spaceFire = input.WasPressed(Key.Space);
+        bool fire = spaceFire || input.WasPressed(Key.Enter);
+
+        if (turn != 0 || pull != 0)
+        {
+            _keyboardLaunchActive = true;
+            _keyboardLaunchDeg = GrannyKeyboard.StepLaunchAngle(_keyboardLaunchDeg, turn, dt);
+            _keyboardLaunchDistance = GrannyKeyboard.StepLaunchDistance(_keyboardLaunchDistance, pull, dt, MaxLauncherDistance);
+        }
+        if (!_keyboardLaunchActive && !fire) return;
+
+        _keyboardLaunchActive = true;
+        var granny = Granny!;
+        _launcherInitialPosition = FollowCamera ? GrapplingHook.FollowCameraCentre : granny.Position;
+        (_launcherEndPosition, _launchUnitVector, _launcherDistance) =
+            GrannyKeyboard.KeyboardLaunch(_launcherInitialPosition, _keyboardLaunchDeg, _keyboardLaunchDistance);
+
+        if (fire)
+        {
+            _keyboardLaunchActive = false;
+            _spaceHeldFromLaunch = spaceFire;
+            FireLaunch();
         }
     }
 
     /// <summary>
     /// PLAY (legacy MultiTouch, Game1.cs:347-388). Fingers: 3 if Space or P, else 2 if right mouse
-    /// or G, else 1 if left mouse, else 0. A fresh left press is a fresh 1-finger touch.
+    /// or G, else 1 if left mouse (or, a port addition, W or Up), else 0. A fresh left press is a
+    /// fresh 1-finger touch aimed at the cursor; a fresh W/Up press is one aimed by
+    /// <see cref="GrannyKeyboard.GrappleTarget"/>.
     /// </summary>
     private void UpdatePlayControls(Granny granny, LevelInfo level, InputFrame input)
     {
+        // A Space press that fired the launch is not a parachute until it is let go.
+        if (_spaceHeldFromLaunch && !input.IsDown(Key.Space)) _spaceHeldFromLaunch = false;
+        bool space = input.IsDown(Key.Space) && !_spaceHeldFromLaunch;
+        bool keyGrapple = input.IsDown(Key.W) || input.IsDown(Key.Up);
+
         int fingers;
-        if (input.IsDown(Key.Space) || input.IsDown(Key.P)) fingers = 3;
+        if (space || input.IsDown(Key.P)) fingers = 3;
         else if (input.IsDown(MouseButton.Right) || input.IsDown(Key.G)) fingers = 2;
-        else if (input.IsDown(MouseButton.Left)) fingers = 1;
+        else if (input.IsDown(MouseButton.Left) || keyGrapple) fingers = 1;
         else fingers = 0;
 
         if (fingers > 0)
         {
-            if (fingers == 1)
+            if (fingers == 1 && !granny.IsGrappling)
             {
-                if (input.WasPressed(MouseButton.Left) && !granny.IsGrappling)
+                Vector2? target = null;
+                if (input.WasPressed(MouseButton.Left))
+                    target = input.MousePosition;
+                else if (input.WasPressed(Key.W) || input.WasPressed(Key.Up))
+                    target = GrannyKeyboard.GrappleTarget(granny.Position, granny.Velocity.X, FollowCamera);
+
+                if (target.HasValue)
                 {
                     granny.State = GrannyState.Grapple;
                     granny.IsGrappling = true;
-                    if (!granny.TryStartGrapple(input.MousePosition, level.Mask, FollowCamera))
+                    if (!granny.TryStartGrapple(target.Value, level.Mask, FollowCamera))
                     {
                         granny.IsGrappling = false;
                         granny.State = GrannyState.Freefall;
@@ -506,6 +606,9 @@ public sealed class GrappleGrannyDemo : IDemo
                 fade = Math.Clamp(fade, 0f, 1f);
                 if (fade > 0f)
                 {
+                    d.Rect(new RectangleF(0, 434, 800, 22), new Colour(0, 0, 0, (byte)(160 * fade)));
+                    d.Text(KeysLine, new Vector2(400, 437), new Colour(255, 255, 255, (byte)(255 * fade)),
+                        15f, TextAlign.Centre);
                     d.Rect(new RectangleF(0, 456, 800, 24), new Colour(0, 0, 0, (byte)(160 * fade)));
                     d.Text(ControlsLine, new Vector2(400, 460), new Colour(255, 255, 255, (byte)(255 * fade)),
                         15f, TextAlign.Centre);
@@ -549,7 +652,7 @@ public sealed class GrappleGrannyDemo : IDemo
         switch (GameState)
         {
             case GameState.Launch:
-                if (_launcherPressed && Granny != null)
+                if ((_launcherPressed || _keyboardLaunchActive) && Granny != null)
                 {
                     float distance = _launcherDistance > MaxLauncherDistance ? MaxLauncherDistance : _launcherDistance;
                     Vector2 ballcross = Granny.Position + (_launchUnitVector * distance);
