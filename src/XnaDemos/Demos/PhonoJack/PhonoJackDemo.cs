@@ -45,7 +45,7 @@ public enum PhonoJackScreen
 /// reaches the game pose the hook turns off and the level is shown flat. The level's own 2D drawing
 /// is the same with or without the swing.
 /// </summary>
-[Demo("phonojack", "PhonoJack", DemoSections.Demos, 20, 2010,
+[Demo("phonojack", "PhonoJack", DemoSections.Demos, 10, 2010,
       "Project Beat platformer engine: a tiled level with pixel-mask collision, five parallax skyline layers and drifting blimps.",
       1280, 720, 60,
       Controls = new[]

@@ -13,9 +13,12 @@ public class PhonoJackPlayerTests
     private static readonly float Ft = Math.Min(Dt * 1000f, 50f);
 
     // The original's numbers, typed in again from the sources.
-    private const float Low = 0.00022f, High = 0.0010f, Air = 0.0005f, Decel = 0.0018f, MaxX = 1.0f; // PhonoJack.xml:13
-    private const float RunBreakout = 0.6f;                                                          // PhonoJack.xml:14
-    private const float JumpInstant = 1.2f, JumpAcc = 0.002f, WallJumpX = 0.4f;                      // PhonoJack.xml:15
+    private const float Low = 0.00022f, High = 0.0010f, OriginalAir = 0.0005f, Decel = 0.0018f, MaxX = 1.0f; // PhonoJack.xml:13
+    private const float RunBreakout = 0.6f;                                                                  // PhonoJack.xml:14
+    private const float OriginalJumpInstant = 1.2f, JumpAcc = 0.002f, WallJumpX = 0.4f;                      // PhonoJack.xml:15
+    // Operator tuning (2026-11-28), deliberate departures: air acceleration x3, jump impulse x1.5.
+    // The behaviour tests below work from these.
+    private const float Air = 0.0015f, JumpInstant = 1.8f;
     private const int MaxJumpAccTime = 250;                                                          // PhonoJack.xml:15
     private const int ConfirmJump = 10, ConfirmJumpAnimation = 20;                                   // PhonoJack.xml:23
     private const int Height = 135, Width = 105;                                                     // PhonoJack.xml:27
@@ -98,11 +101,9 @@ public class PhonoJackPlayerTests
     {
         Assert.Equal(High, PhonoJackPlayer.XAccelerationHigh);
         Assert.Equal(Low, PhonoJackPlayer.XAccelerationLow);
-        Assert.Equal(Air, PhonoJackPlayer.XAccelerationAir);
         Assert.Equal(Decel, PhonoJackPlayer.XDeceleration);
         Assert.Equal(MaxX, PhonoJackPlayer.MaxXSpeed);
         Assert.Equal(RunBreakout, PhonoJackPlayer.RunSpeed);
-        Assert.Equal(JumpInstant, PhonoJackPlayer.JumpInstantSpeed);
         Assert.Equal(JumpAcc, PhonoJackPlayer.JumpAcceleration);
         Assert.Equal(WallJumpX, PhonoJackPlayer.WallJumpXInstantSpeed);
         Assert.Equal(MaxJumpAccTime, PhonoJackPlayer.MaxJumpAccTime);
@@ -117,6 +118,22 @@ public class PhonoJackPlayerTests
         Assert.Equal(50f, PhonoJackPlayer.MaxFrameTime);
         Assert.Equal(0.5f, PhonoJackPlayer.StickyWallGravityFactor);
         Assert.Equal(50, PhonoJackPlayer.JumpingMsBetweenFrames); // the Running node's value, PhonoJackPlatformer.cs:226
+    }
+
+    [Fact]
+    public void TunedAirAccelerationAndJumpImpulseAreExactMultiplesOfTheOriginal()
+    {
+        // Operator tuning, 2026-11-28: x3 / x1.5 of the PhonoJack.xml values (OriginalAir, OriginalJumpInstant above).
+        Assert.Equal(Air, PhonoJackPlayer.XAccelerationAir);
+        Assert.Equal(JumpInstant, PhonoJackPlayer.JumpInstantSpeed);
+
+        // Compared as the decimal values written in the XML and the source: float -> decimal keeps 7
+        // significant digits, so 0.0005f -> 0.0005m and 1.8f -> 1.8m exactly. (In float, 1.2f * 1.5f
+        // is one ulp above 1.8f, so a float product could not be compared exactly.)
+        Assert.Equal((decimal)OriginalAir * 3m, (decimal)PhonoJackPlayer.XAccelerationAir);
+        Assert.Equal((decimal)OriginalJumpInstant * 1.5m, (decimal)PhonoJackPlayer.JumpInstantSpeed);
+        Assert.Equal(0.0015m, (decimal)PhonoJackPlayer.XAccelerationAir);
+        Assert.Equal(1.8m, (decimal)PhonoJackPlayer.JumpInstantSpeed);
     }
 
     [Fact]
@@ -317,8 +334,9 @@ public class PhonoJackPlayerTests
     public void HeldJumpGoesHigherThanATapAndBothMatchTheOriginalsIntegration()
     {
         var (tapY0, tapApex) = Jump(holdSteps: 0);
-        // Held well past the 250 ms window and past the apex (about 30 updates), released before landing.
-        var (heldY0, heldApex) = Jump(holdSteps: 40);
+        // Held well past the 250 ms window and past the apex (about 40 updates with the 1.8 impulse),
+        // released before landing (about 75 updates).
+        var (heldY0, heldApex) = Jump(holdSteps: 50);
 
         float tapRef = ReferenceApex(tapY0, held: false);
         float heldRef = ReferenceApex(heldY0, held: true);
@@ -359,15 +377,22 @@ public class PhonoJackPlayerTests
         Assert.True(p.FacingLeft);
         Assert.Equal(PhonoJackPlayerState.Jumping, p.State);
 
-        float last = p.WorldX;
+        // Each update moves by the speed so far, then holding right adds the air acceleration
+        // (position before input, PhonoJackPlatformer.cs:286-293, :710-712).
+        float last = p.WorldX, vx = -WallJumpX, reference = 0f;
         for (int i = 0; i < 10; i++)
         {
             p.Update(Dt, new PhonoJackPlayerInput { Right = true, JumpDown = true });
+            reference -= vx * Ft;
+            vx += Ft * Air;
+            Assert.Equal(vx, p.XSpeed, 5);
             Assert.True(p.WorldX < last, $"step {i}: x {p.WorldX} not left of {last}");
             Assert.False(p.IsNextToStickyWall);
             last = p.WorldX;
         }
-        Assert.True(xWall - p.WorldX > 50f, $"moved {xWall - p.WorldX} px from the wall");
+        // About 48 px with the x3 air acceleration (60 px with the original's). 1 px covers float
+        // rounding over the 10 steps and the press update's own (blocked) move into the wall.
+        Assert.True(xWall - p.WorldX > reference - 1f, $"moved {xWall - p.WorldX} px from the wall; reference {reference}");
     }
 
     [Fact]

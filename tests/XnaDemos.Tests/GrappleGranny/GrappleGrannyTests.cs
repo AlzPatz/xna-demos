@@ -118,7 +118,7 @@ public class GrappleGrannyTests
         Assert.Equal(typeof(GrappleGrannyDemo), info.Type);
         Assert.Equal("Grapple Granny", info.Attribute.Title);
         Assert.Equal(DemoSections.Demos, info.Attribute.Section);
-        Assert.Equal(10, info.Attribute.Order);
+        Assert.Equal(20, info.Attribute.Order); // after PhonoJack (operator, 2026-11-28)
         Assert.Equal(2011, info.Attribute.Year);
         Assert.Equal(800, info.Attribute.Width);
         Assert.Equal(480, info.Attribute.Height);

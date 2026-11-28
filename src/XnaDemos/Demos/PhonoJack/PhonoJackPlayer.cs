@@ -39,16 +39,22 @@ public sealed class PhonoJackPlayer
     public const float XAccelerationHigh = 0.0010f;
     /// <summary>px/ms^2, normal ground acceleration. PhonoJack.xml:13.</summary>
     public const float XAccelerationLow = 0.00022f;
-    /// <summary>px/ms^2 in the air. PhonoJack.xml:13.</summary>
-    public const float XAccelerationAir = 0.0005f;
+    /// <summary>
+    /// px/ms^2 in the air. PhonoJack.xml:13 has 0.0005; this is x3 of the original (operator tuning, 2026-11-28),
+    /// a deliberate departure for more air control.
+    /// </summary>
+    public const float XAccelerationAir = 0.0015f;
     /// <summary>px/ms^2 slow-down on the ground with no input. PhonoJack.xml:13 (xdecelerationair 0.0005 there is never read).</summary>
     public const float XDeceleration = 0.0018f;
     /// <summary>px/ms. PhonoJack.xml:13.</summary>
     public const float MaxXSpeed = 1.0f;
     /// <summary>px/ms above which walking becomes running. PhonoJack.xml:14 (runbreakoutspeed).</summary>
     public const float RunSpeed = 0.6f;
-    /// <summary>px/ms jump impulse. PhonoJack.xml:15 (instantyspeed).</summary>
-    public const float JumpInstantSpeed = 1.2f;
+    /// <summary>
+    /// px/ms jump impulse. PhonoJack.xml:15 (instantyspeed) has 1.2; this is x1.5 of the original
+    /// (operator tuning, 2026-11-28), a deliberate departure for a higher jump. The wall jump uses it too.
+    /// </summary>
+    public const float JumpInstantSpeed = 1.8f;
     /// <summary>px/ms^2 boost while jump is held. PhonoJack.xml:15 (yacceleration).</summary>
     public const float JumpAcceleration = 0.002f;
     /// <summary>px/ms sideways impulse off a sticky wall. PhonoJack.xml:15 (walljumpinstantxspeed).</summary>

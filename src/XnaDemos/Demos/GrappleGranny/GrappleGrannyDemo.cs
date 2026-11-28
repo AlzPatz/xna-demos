@@ -38,7 +38,7 @@ internal enum ToggleTouchState { None, GrappleArea, FreeFallArea, GlideArea, Par
 ///   G and Space/P keep their priority over it.
 /// - NEW CONTROLS is a touch-zone scheme and has no keyboard grapple.
 /// </summary>
-[Demo("grapple-granny", "Grapple Granny", DemoSections.Demos, 10, 2011,
+[Demo("grapple-granny", "Grapple Granny", DemoSections.Demos, 20, 2011,
       "Swing, glide and parachute Granny through nine colour-mask levels (WP7 puzzler).", 800, 480, 30,
       Controls = new[]
       {

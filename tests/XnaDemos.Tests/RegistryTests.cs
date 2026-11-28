@@ -41,6 +41,17 @@ public class RegistryTests
     }
 
     [Fact]
+    public void AppListsPhonoJackFirstInTheDemosSection()
+    {
+        // --list order within Demos: PhonoJack above Grapple Granny (operator, 2026-11-28), the rest as before.
+        var ids = DemoRegistry.Discover(typeof(LauncherShell).Assembly)
+            .Where(d => d.Attribute.Section == DemoSections.Demos)
+            .Select(d => d.Id)
+            .ToList();
+        Assert.Equal(new[] { "phonojack", "grapple-granny", "beat-platformer", "good-ole-golf", "drag-sim", "car-handling" }, ids);
+    }
+
+    [Fact]
     public void AttributedTestFakeIsFound()
     {
         var demos = DemoRegistry.Discover(typeof(RegistryTests).Assembly);

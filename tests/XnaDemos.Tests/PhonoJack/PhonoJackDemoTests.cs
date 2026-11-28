@@ -83,7 +83,7 @@ public class PhonoJackDemoTests
         Assert.Equal(typeof(PhonoJackDemo), info.Type);
         Assert.Equal("PhonoJack", info.Attribute.Title);
         Assert.Equal(DemoSections.Demos, info.Attribute.Section);
-        Assert.Equal(20, info.Attribute.Order);
+        Assert.Equal(10, info.Attribute.Order); // first in Demos (operator, 2026-11-28)
         Assert.Equal(2010, info.Attribute.Year);
         Assert.Equal(1280, info.Attribute.Width);
         Assert.Equal(720, info.Attribute.Height);
