@@ -2,6 +2,8 @@
 
 Small XNA 3.x/4.0 projects from 2009–12, ported to one Yak2D launcher with audio through MiniAudioEx.
 
+Projects created in part with boxsie as well as a graphics artist I cannot remember the name of (look at the cool phono jack stuff. shame that a fun platformer is challenging t have actions set to a rigid beat :( ... :) ) 
+
 ## Demos
 
 The sections follow the launcher's order: Demos, then Toys, then Dan's early member berries.
@@ -110,7 +112,7 @@ Controls: drag a card with the left mouse button.
 
 ### PokaPlaya (2009)
 
-Dan's project. Console poker against the dealer from 2009, now played on a card table.
+Dan's project. Console poker against the dealer from 2009, now played on a card table. Thank you LLM for the graphical upgrade lol.
 
 | First look | In play |
 |---|---|
