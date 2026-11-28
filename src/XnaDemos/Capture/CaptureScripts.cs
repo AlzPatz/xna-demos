@@ -57,15 +57,23 @@ public static class CaptureScripts
 
     /// <summary>
     /// 30 Hz. A click skips the splash (its only exit besides the 5 s timeout), Enter picks PLAY,
-    /// frame 3 places Granny, Space fires the launch at the default 45 degrees and 120 pull, then
-    /// W held from frame 10 is the keyboard grapple (up and ahead of her).
+    /// frame 3 places Granny on level 0. Up held on frames 3-15 pulls the launch from 120 to the
+    /// 200 maximum (6.7 px a step), and Space at 17 fires it at the default 45 degrees: 16 m/s,
+    /// about 9.4 px right a step, apex near (340, 212) after 35 steps, landing just short of the
+    /// goal box at about step 77. Level 0 has no ceiling, so the W grapple (60 degrees up) has
+    /// nothing to hook in the air; the left mouse grapple aims at the cursor instead. Pressed at 68
+    /// (50 steps of flight, Granny near (483, 246), coming down) on a point inside the goal box,
+    /// the rope hooks the box's edge (the first grey or green pixel on the line) and is held on.
+    /// The shot at 74 is six rope steps later: Granny swinging in toward the green zone, still
+    /// some 200 px above the red floor.
     /// </summary>
     private static CaptureScript GrappleGranny() => new ScriptBuilder()
         .Click(0, new Vector2(400, 240))
         .Tap(2, Key.Enter)
-        .Tap(4, Key.Space)
-        .Hold(10, 60, Key.W)
-        .Build("grapple-granny", 40);
+        .Hold(3, 16, Key.Up)
+        .Tap(17, Key.Space)
+        .Drag(68, 90, new Vector2(768, 460), new Vector2(768, 460))
+        .Build("grapple-granny", 74);
 
     /// <summary>
     /// 60 Hz. A click skips the splash, Enter starts the game, frame 3 starts the hole, Space tees

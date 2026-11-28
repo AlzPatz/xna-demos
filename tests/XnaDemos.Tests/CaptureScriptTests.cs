@@ -9,7 +9,10 @@ using DragSimDemo = global::XnaDemos.Demos.DragSim.DragSimDemo;
 using GolfGameState = global::XnaDemos.Demos.GoodOleGolf.GolfGameState;
 using GolfProgramState = global::XnaDemos.Demos.GoodOleGolf.GolfProgramState;
 using GoodOleGolfDemo = global::XnaDemos.Demos.GoodOleGolf.GoodOleGolfDemo;
+using GrannyBody = global::XnaDemos.Demos.GrappleGranny.Granny;
+using GrannyFlightState = global::XnaDemos.Demos.GrappleGranny.GrannyState;
 using GrannyGameState = global::XnaDemos.Demos.GrappleGranny.GameState;
+using GrannyLevelMask = global::XnaDemos.Demos.GrappleGranny.LevelMask;
 using GrannyProgramState = global::XnaDemos.Demos.GrappleGranny.ProgramState;
 using GrappleGrannyDemo = global::XnaDemos.Demos.GrappleGranny.GrappleGrannyDemo;
 using PhonoJackDemo = global::XnaDemos.Demos.PhonoJack.PhonoJackDemo;
@@ -265,12 +268,47 @@ public class CaptureScriptTests
 
     private static void GrappleGrannyLaunchesAndMoves()
     {
-        var shell = Play("grapple-granny");
+        // Each step's state, so a failure says when she hooked or went down (for retuning the script).
+        int firstGrappleFrame = -1;
+        string lastSteps = "";
+        var shell = Play("grapple-granny", afterStep: (frame, d) =>
+        {
+            var g = ((GrappleGrannyDemo)d).Granny;
+            if (g == null) return;
+            if (firstGrappleFrame < 0 && g.State == GrannyFlightState.Grapple) firstGrappleFrame = frame;
+            if (frame >= 60) lastSteps += $" [{frame}: {((GrappleGrannyDemo)d).GameState} {g.State} {g.Position}]";
+        });
         var demo = (GrappleGrannyDemo)shell.CurrentDemo!;
+        int shot = CaptureScripts.For("grapple-granny")!.ActionFrame;
         Assert.Equal(GrannyProgramState.Game, demo.ProgramState);
         Assert.NotEqual(GrannyGameState.Launch, demo.GameState);
         Assert.NotNull(demo.Granny);
-        Assert.NotEqual(demo.Levels[0].Start, demo.Granny!.Position);
+        var granny = demo.Granny!;
+        Assert.NotEqual(demo.Levels[0].Start, granny.Position);
+
+        string at = $"at ActionFrame {shot}: game {demo.GameState}, granny {granny.State}, position {granny.Position}, " +
+                    $"alive {granny.Alive}, first grapple frame {firstGrappleFrame}; steps:{lastSteps}";
+
+        // Not dead/down (and not finished: still flying).
+        Assert.True(granny.Alive, "Granny is down " + at);
+        Assert.True(demo.GameState == GrannyGameState.Playing, "not playing " + at);
+
+        // On the rope: the hook-attached state with a real rope to draw.
+        Assert.True(granny.State == GrannyFlightState.Grapple, "not grappling " + at);
+        Assert.True(granny.IsGrappling, "IsGrappling false " + at);
+        Assert.NotNull(granny.Grapple);
+        Assert.False(granny.Grapple!.Failed, "hook failed " + at);
+        Assert.True(granny.Grapple.NumSegments > 2, $"rope of {granny.Grapple.NumSegments} segments " + at);
+
+        // Above the floor: her bottom edge is clear of the first red pixel below her centre.
+        var mask = demo.Levels[demo.CurrentLevel].Mask;
+        int x = (int)granny.Position.X;
+        Assert.InRange(x, 0, mask.Width - 1);
+        int floorY = -1;
+        for (int y = Math.Max(0, (int)granny.Position.Y); y < mask.Height; y++)
+            if (mask.At(x, y) == GrannyLevelMask.Red) { floorY = y; break; }
+        Assert.True(floorY >= 0, $"no red floor in column {x} " + at);
+        Assert.True(granny.Position.Y + GrannyBody.Radius < floorY, $"not above the floor (red from y {floorY}) " + at);
     }
 
     private static void GoodOleGolfSwings()
