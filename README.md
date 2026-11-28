@@ -1,6 +1,6 @@
 # xna-demos
 
-Small XNA 3.x/4.0 projects of mine from 2009–12, ported to one Yak2D launcher with audio through MiniAudioEx.
+Small XNA 3.x/4.0 projects from 2009–12, ported to one Yak2D launcher with audio through MiniAudioEx.
 
 ## Demos
 
