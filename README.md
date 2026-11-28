@@ -135,33 +135,9 @@ Controls: Left / A to turn left; Right / D to turn right; Enter to play again af
 These are kept in `legacy/` but are not in the launcher:
 
 - **DemoDash** (`legacy/DemoDash/`): an XNA 3.1 mouse-driven dash/jump movement demo; a character travels through clicked target markers along curves or straight dashes.
-- **About**: dropped from the launcher, so it is not one of the ids `--list` prints.
-- **CarPhysicsTest** (`legacy/CarPhysicsTest/`): a 2011 WP7 top-down car handling prototype, where the torque curve and slip model later used in Car Handling first appear.
-- **TotrSkillTreeCreator** (`legacy/TotrSkillTreeCreator/`): a 2012 WinForms skill tree editor for a game called "TOTR", with XNA 4.0 hosted in the form.
-- **Ape2D**: my 2010 2D engine that PhonoJack ran on. Only the game-specific folders are kept, under `legacy/PhonoJack/`.
-
-## Running it
-
-```
-dotnet build XnaDemos.slnx
-dotnet test XnaDemos.slnx
-dotnet run --project src/XnaDemos
-```
-
-Arguments go after `--`, for example `dotnet run --project src/XnaDemos -- --list`:
-
-- `--list`: print each demo's id, title and capture-script ActionFrame (tab separated), then exit without a window.
-- `--demo <id>`: start straight in that demo.
-- `--capture <dir> --frames N`: run N fixed steps, save PNG frames to `<dir>`, then exit. Add `--script` to feed the demo its scripted input from `src/XnaDemos/Capture/` (`--script` is only accepted with `--capture`). Passing the ActionFrame from `--list` as N gives the demo's action shot.
-
-In the launcher, Up/Down or the mouse selects, Enter or a click launches and Escape quits. In a demo, H toggles the controls overlay, Escape goes back to the launcher and F11 toggles fullscreen.
-
-## Repo layout
-
-- `src/`: the launcher and one demo per project.
-- `legacy/<demo>/`: the original source of each project, kept so no work is lost. Swear words are replaced with `****` and secrets are removed.
-- `assets/<demo>/`: the PNG/WAV art and audio the ports load, each with a `MANIFEST.md`.
-- `docs/`: `PLAYBOOK.md` (how a port is built here), `ADDING_A_DEMO.md`, `reference/` (code to crib from) and `screenshots/` (the images above).
+- **CarPhysicsTest** (`legacy/CarPhysicsTest/`): a 2011 WP7 top-down car handling prototype, where the torque curve and slip model later used in Car Handling was derived from. In current state broken (think i coded this whilst drinking wine on a greek island many moons ago)
+- **TotrSkillTreeCreator** (`legacy/TotrSkillTreeCreator/`): DANs! a 2012 WinForms skill tree editor for a game called "TOTR", with XNA 4.0 hosted in the form.
+- **Ape2D**: The 2010 2D engine that PhonoJack ran on. Only the game-specific folders are kept, under `legacy/PhonoJack/`.
 
 ## Credits
 
