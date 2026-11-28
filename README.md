@@ -163,7 +163,7 @@ In the launcher, Up/Down or the mouse selects, Enter or a click launches and Esc
 
 ## Credits
 
-- Music by MistaMerlin ([boxsie.co.uk](https://boxsie.co.uk/) · [GitHub](https://github.com/boxsie))
+- Shmup's music by MistaMerlin ([boxsie.co.uk](https://boxsie.co.uk/) · [GitHub](https://github.com/boxsie))
 - Dan's Card Games, PokaPlaya and Snake are Dan's projects from 2009–10, in the launcher's "Dan's early member berries" section.
 
-MIT license
+MIT license, see [LICENSE](LICENSE). Dan's projects (Dan's Card Games, PokaPlaya, Snake) and MistaMerlin's music remain their authors'.
