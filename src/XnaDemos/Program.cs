@@ -1,3 +1,4 @@
+using XnaDemos.Capture;
 using XnaDemos.Framework;
 using XnaDemos.Host;
 
@@ -5,9 +6,11 @@ namespace XnaDemos;
 
 /// <summary>
 /// Launch arguments: <c>--demo &lt;id&gt;</c> (start in that demo), <c>--capture &lt;dir&gt; --frames N</c>
-/// (run N fixed steps, save PNG frames, exit) and <c>--list</c> (print ids and titles, no window).
+/// (run N fixed steps, save PNG frames, exit), <c>--script</c> (only with --capture: the running
+/// demo gets its scripted input from Capture/ instead of none) and <c>--list</c> (print ids, titles
+/// and each demo's script ActionFrame, no window).
 /// </summary>
-public sealed record LaunchOptions(string? DemoId, string? CaptureDir, int CaptureFrames, bool List)
+public sealed record LaunchOptions(string? DemoId, string? CaptureDir, int CaptureFrames, bool List, bool Script)
 {
     public bool Capture => CaptureDir != null;
 
@@ -17,6 +20,7 @@ public sealed record LaunchOptions(string? DemoId, string? CaptureDir, int Captu
         string? dir = null;
         int? frames = null;
         bool list = false;
+        bool script = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -39,12 +43,18 @@ public sealed record LaunchOptions(string? DemoId, string? CaptureDir, int Captu
                 case "--list":
                     list = true;
                     break;
+                case "--script":
+                    script = true;
+                    break;
             }
         }
 
+        // --script is checked first so that "--frames N --script" without --capture names --script;
+        // argument lists without --script reach the two older checks exactly as before.
+        if (dir == null && script) throw new ArgumentException("--script is only used with --capture <dir>.");
         if (dir != null && frames == null) throw new ArgumentException("--capture needs --frames N.");
         if (dir == null && frames != null) throw new ArgumentException("--frames is only used with --capture <dir>.");
-        return new LaunchOptions(demo, dir, frames ?? 0, list);
+        return new LaunchOptions(demo, dir, frames ?? 0, list, script);
     }
 }
 
@@ -70,7 +80,9 @@ public static class Program
 
         if (options.List)
         {
-            foreach (var d in demos) Console.WriteLine($"{d.Attribute.Id}\t{d.Attribute.Title}");
+            // Third column: the frame for the demo's action shot (--capture <dir> --frames <it> --script).
+            foreach (var d in demos)
+                Console.WriteLine($"{d.Attribute.Id}\t{d.Attribute.Title}\t{CaptureScripts.For(d.Attribute.Id)?.ActionFrame}");
             return 0;
         }
 

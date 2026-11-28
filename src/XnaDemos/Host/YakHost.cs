@@ -61,6 +61,7 @@ internal sealed class YakHost : IApplication
     private readonly Fw.DrawRecorder _recorder = new();
     private readonly YakInputSource _input = new();
     private readonly IdleInputSource _idle = new();
+    private readonly XnaDemos.Capture.ScriptedInputSource _scripted = new();
 
     private readonly Dictionary<(int W, int H), SizeResources> _sizes = new();
     private SizeResources? _current;
@@ -581,16 +582,24 @@ internal sealed class YakHost : IApplication
     }
 
     /// <summary>
-    /// --capture: ignore real time and run exactly one fixed step per call with no input, mark a
-    /// readback every <see cref="CaptureEverySteps"/> steps and at the last step, and exit after
-    /// N steps once no readback is outstanding.
+    /// --capture: ignore real time and run exactly one fixed step per call with no input (or, with
+    /// --script, the running demo's capture script at frame = steps run so far, its mouse mapped from
+    /// the demo's virtual pixels to window pixels through the letterbox), mark a readback every
+    /// <see cref="CaptureEverySteps"/> steps and at the last step, and exit after N steps once no
+    /// readback is outstanding.
     /// </summary>
     private bool UpdateCapture(IServices yak)
     {
         if (_captureSteps < _options.CaptureFrames)
         {
             var (w, h) = WindowSize(yak);
-            int ran = _shell.Tick(_shell.CurrentFixedStepSeconds, _idle, w, h);
+            Fw.IInputSource src = _idle;
+            if (_options.Script && _shell.CurrentInfo is { } info)
+            {
+                _scripted.Prepare(XnaDemos.Capture.CaptureScripts.For(info.Id), _captureSteps, w, h, _shell.CurrentVirtualSize);
+                src = _scripted;
+            }
+            int ran = _shell.Tick(_shell.CurrentFixedStepSeconds, src, w, h);
             _captureSteps += ran;
             if (ran > 0 && (_captureSteps % CaptureEverySteps == 0 || _captureSteps >= _options.CaptureFrames))
                 _capturePendingStep = _captureSteps;
