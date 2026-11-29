@@ -2,7 +2,7 @@
 
 Small XNA 3.x/4.0 projects from 2009–12, ported to one Yak2D launcher with audio through MiniAudioEx.
 
-Projects created in part with boxsie as well as a graphics artist I cannot remember the name of (look at the cool phono jack stuff. shame that a fun platformer is challenging t have actions set to a rigid beat :( ... :) ) 
+Projects created in part with boxsie as well as a graphics artist I cannot remember the name of (look at the cool phono jack stuff). 
 
 ## Demos
 
